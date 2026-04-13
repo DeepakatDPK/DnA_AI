@@ -1,0 +1,340 @@
+# DOC-070: Multi-Agent Platform Master Plan
+
+## 1. Identification
+
+- Document ID: `DOC-070`
+- Version: `1.0.0`
+- Effective Date: `2026-04-14`
+- Status: `Approved for Use`
+
+## 2. Purpose
+
+Define the detailed implementation plan for `DnA AI` to build a local-first multi-agent platform that can:
+
+1. Read/write project files autonomously
+2. Use tools and browser workflows automatically
+3. Preserve memory with low-token operation
+4. Coordinate multiple agents and roles
+5. Evolve prompts/skills based on outcomes
+6. Support an interactive AI operator experience
+7. Add a safety-gated autonomous `XAUUSD` trading subsystem on `MT5`
+
+## 3. Scope
+
+In scope:
+
+1. Local model runtime and routing
+2. Multi-agent orchestration
+3. Memory and retrieval layers
+4. Tool and browser automation
+5. Self-improvement control loop
+6. Human-in-the-loop and autonomous execution modes
+7. Trading subsystem architecture and risk controls
+
+Out of scope for v1:
+
+1. Fully unattended live trading without risk gates
+2. Cloud-only mandatory dependencies
+3. Unbounded tool execution without policy controls
+
+## 4. Design Principles
+
+1. Local-first execution, cloud optional.
+2. Safety by default: least privilege, explicit policy gates.
+3. Token frugality by architecture, not prompt tricks only.
+4. Deterministic workflows around probabilistic agents.
+5. Full traceability of actions, prompts, tools, and decisions.
+6. Incremental rollout with measurable acceptance criteria.
+
+## 5. Target Capabilities and Acceptance Criteria
+
+### 5.1 Agent Platform
+
+1. At least 4 concurrent agents with isolated workspaces.
+2. Automatic tool selection from a controlled registry.
+3. Automatic web research in a sandboxed browser path.
+4. Multi-step task completion without manual prompt chaining.
+
+### 5.2 Memory and Token Efficiency
+
+1. Persistent memory store survives restarts.
+2. Context windows receive only retrieved relevant snippets.
+3. Average token usage reduced at least 40% vs naive full-context baseline.
+
+### 5.3 Reliability and Safety
+
+1. Every tool call is logged with input/output metadata.
+2. Critical tools require policy checks before execution.
+3. All autonomous jobs are resumable after process interruption.
+
+### 5.4 Trading Track
+
+1. Strategy decisions and risk decisions split into separate agents.
+2. Demo-forward release: paper/demo first, then live gated approval.
+3. Hard stop mechanisms: max drawdown, max daily loss, max position size.
+
+## 6. Reference-to-Capability Utilization Plan
+
+| Reference Repo | Planned Use in DnA AI | Phase |
+|---|---|---|
+| `01_anomalyco__opencode` | Local coding-agent runtime option and terminal UX patterns | P1 |
+| `02_openai__codex` | Primary coding agent and execution baseline | Active |
+| `03_OpenHands__OpenHands` | Long-term SDK patterns for large-scale agent workflows | P5 |
+| `04_cline__cline` | IDE integration patterns for future VS Code mode | P4 |
+| `05_block__goose` | Extensible local agent architecture reference | P5 |
+| `06_Kilo-Org__kilocode` | IDE agent workflow ideas and SDK patterns | P5 |
+| `07_Aider-AI__aider` | Secondary coding agent for local model workflows | P1 |
+| `08_langchain-ai__open-swe` | Org-level orchestration patterns (Slack/Linear/GitHub) | P6 |
+| `09_ultraworkers__claw-code-parity` | Experimental harness concepts only | Deferred |
+| `10_ultraworkers__claw-code` | Experimental harness concepts only | Deferred |
+| `11_Yeachan-Heo__oh-my-codex` | Workflow scaffolding and role/skill activation structure | P2 |
+| `12_EveryInc__compound-engineering-plugin` | Plugin packaging and marketplace structure reference | P4 |
+| `13_anthropics__claude-plugins-official` | Plugin governance and trust model reference | P3 |
+| `14_thedotmack__claude-mem` | Persistent memory and compression strategy | P2 |
+| `15_wshobson__agents` | Multi-agent orchestration taxonomy and plugin decomposition | P3 |
+| `16_alirezarezvani__claude-skills` | Reusable skill library and cross-tool skill conversion | P2 |
+| `17_njbrake__agent-of-empires` | Session-manager patterns (Linux-first, reference only) | P5 |
+| `18_smtg-ai__claude-squad` | Multi-session manager model for concurrent agents | P3 |
+| `19_max-sixty__worktrunk` | Worktree isolation for parallel agent tasks | P1 |
+| `20_jarrodwatts__claude-hud` | Operator HUD for context/tools/task visibility | P4 |
+| `21_openclaw__openclaw` | Interactive assistant and channel integration ideas | P6 |
+| `22_elder-plinius__G0DM0D3` | Multi-model UI and sandbox interface ideas | P6 |
+| `23_onyx-dot-app__onyx` | Local RAG/app-layer and connector strategy | P5 |
+| `24_msitarzewski__agency-agents` | Persona library and role prompts | P2 |
+| `25_666ghj__MiroFish` | Scenario simulation concepts for strategy backtesting | P7 |
+| `26_lightpanda-io__browser` | Lightweight browser automation engine | P3 |
+| `27_affaan-m__everything-claude-code` | Harness optimization and process playbook | P2 |
+| `28_shareAI-lab__learn-claude-code` | Systematic harness engineering practices | P2 |
+| `29_TauricResearch__TradingAgents` | Trading multi-agent decomposition and backtest patterns | P7 |
+| `30_cloudcommunity__Free-Certifications` | Team upskilling path | Continuous |
+
+## 7. Target Architecture
+
+### 7.1 Core Layers
+
+1. `Inference Layer`: `llama.cpp` with profile-based model routing.
+2. `Orchestration Layer`: planner, executor, reviewer, tool-agent, memory-agent.
+3. `Memory Layer`: short-term rolling summary + long-term vector/relational store.
+4. `Tool Layer`: policy-checked registry for file/git/shell/http/browser actions.
+5. `Interaction Layer`: terminal-first UI, later dashboard/HUD.
+6. `Governance Layer`: audit logs, policy checks, risk controls.
+
+### 7.2 Planned Agent Roles
+
+1. `Chief Planner Agent`
+2. `Code Executor Agent`
+3. `Verification Agent`
+4. `Memory Curator Agent`
+5. `Research/Browser Agent`
+6. `Tool Router Agent`
+7. `Trading Signal Agent` (trading track)
+8. `Risk Agent` (trading track)
+9. `Execution Agent` (trading track)
+10. `Audit/Compliance Agent` (trading track)
+
+## 8. Planned Folder and Module Layout
+
+Planned additions under `D:\DnA AI`:
+
+1. `agents\orchestrator\`
+2. `agents\roles\`
+3. `agents\skills\`
+4. `memory\short_term\`
+5. `memory\long_term\`
+6. `tools\registry\`
+7. `tools\browser\`
+8. `runtime\jobs\`
+9. `runtime\logs\`
+10. `trading\mt5\`
+11. `trading\risk\`
+12. `trading\backtests\`
+
+## 9. Token-Efficiency Strategy
+
+1. Retrieval-first context assembly.
+2. Mandatory task summarization at phase boundaries.
+3. Strict role prompts with compact schemas.
+4. Tool outputs compressed before memory persistence.
+5. Prompt cache keys by task signature and repo state.
+6. Small model for routing/summarization, larger model only for hard reasoning.
+
+## 10. Memory Architecture
+
+1. `Working Memory`: active task state and short summaries.
+2. `Episodic Memory`: completed task outcomes and lessons.
+3. `Procedural Memory`: reusable playbooks, skills, and tool recipes.
+4. `Semantic Memory`: vectorized knowledge chunks and repository facts.
+
+Memory lifecycle:
+
+1. Capture
+2. Normalize
+3. Score relevance/quality
+4. Store
+5. Retrieve by intent
+6. Re-compress over time
+
+## 11. Tooling and Autonomous Browser Design
+
+1. Tool registry with categories: filesystem, shell, git, web, mt5.
+2. Policy tiers: `allow`, `allow-with-guard`, `deny`.
+3. Browser path: `lightpanda` primary, Playwright fallback.
+4. Browser agent returns structured extraction objects, not raw page dumps.
+5. Tool-call budgets per task to prevent runaway loops.
+
+## 12. Self-Evolution Loop
+
+1. Task run produces structured telemetry.
+2. Evaluator scores quality, safety, cost, latency.
+3. Candidate improvements generated for prompts/skills/routing rules.
+4. Candidates tested in sandbox tasks.
+5. Only higher-scoring candidates promoted to active profile.
+
+Promotion policy:
+
+1. Must improve quality score.
+2. Must not degrade safety checks.
+3. Must meet token budget threshold.
+
+## 13. MT5 XAUUSD Autonomous Trading Track
+
+### 13.1 Architecture
+
+1. `Market Data Agent`: ingests candles, spreads, session context, economic events.
+2. `Signal Agent`: creates directional hypotheses.
+3. `Risk Agent`: enforces limits and position sizing.
+4. `Execution Agent`: sends MT5 orders only if risk checks pass.
+5. `Audit Agent`: logs rationale and post-trade analytics.
+
+### 13.2 Mandatory Safety Gates
+
+1. `Gate A`: historical backtest pass.
+2. `Gate B`: forward paper trading pass.
+3. `Gate C`: MT5 demo account pass.
+4. `Gate D`: limited live mode with reduced notional and hard kill switch.
+
+### 13.3 Risk Policy Baseline
+
+1. Max risk per trade cap.
+2. Max daily loss cap.
+3. Max weekly drawdown cap.
+4. Trading pause after N consecutive losses.
+5. Automatic flatten on platform disconnect anomalies.
+
+## 14. Phase-by-Phase Execution Plan
+
+### P0: Baseline Stabilization (Done/Verify)
+
+1. Confirm local `llama.cpp` runtime stability.
+2. Freeze model registry and startup scripts.
+3. Lock documentation controls.
+
+Deliverable:
+
+1. Stable local chat/server baseline with documented runbook.
+
+### P1: Foundation Build (Weeks 1-2)
+
+1. Install/adopt `worktrunk`, `aider`, `opencode`.
+2. Create orchestrator skeleton and role contracts.
+3. Set up isolated worktree workflow for parallel agents.
+
+Deliverable:
+
+1. Multi-agent task can run with planner/executor/reviewer roles.
+
+### P2: Memory and Skills (Weeks 3-4)
+
+1. Implement memory stores and retrieval APIs.
+2. Integrate selected skills from reference libraries.
+3. Add prompt compression and summary checkpoints.
+
+Deliverable:
+
+1. Persistent memory with measurable token reduction.
+
+### P3: Tool Router and Browser Agent (Weeks 5-6)
+
+1. Implement tool registry and policy engine.
+2. Integrate autonomous browser worker (`lightpanda` path).
+3. Add operator logs for every tool call.
+
+Deliverable:
+
+1. Agents autonomously call tools/browser with auditable traces.
+
+### P4: Interactive AI Operator Mode (Weeks 7-8)
+
+1. Add operator dashboard/HUD for active jobs and context load.
+2. Add mode switching: interactive, supervised autonomous, scheduled.
+3. Add recovery and resume flows.
+
+Deliverable:
+
+1. Interactive AI control surface for daily operations.
+
+### P5: Platform Expansion (Weeks 9-10)
+
+1. Pilot `Onyx`/`OpenHands` patterns where justified.
+2. Add connector-ready ingestion path for future enterprise integrations.
+
+Deliverable:
+
+1. Extended platform capabilities with controlled complexity.
+
+### P6: Org Automation Extensions (Weeks 11-12)
+
+1. Add optional Slack/Linear/GitHub trigger path (if needed).
+2. Add repo-level governance for autonomous PR flows.
+
+Deliverable:
+
+1. Event-driven multi-agent workflow beyond terminal-only mode.
+
+### P7: Trading Program (Weeks 13-16)
+
+1. Build MT5 adapter and market data ingestion.
+2. Implement signal/risk/execution/audit split.
+3. Complete backtest and demo validation gates.
+
+Deliverable:
+
+1. Demo-grade autonomous XAUUSD trader with full audit and controls.
+
+## 15. KPI Framework
+
+1. Task completion rate.
+2. Mean time to resolution.
+3. Tool-call success rate.
+4. Token-per-completed-task.
+5. Safety rule violation count.
+6. Trading Sharpe, drawdown, and hit-rate metrics (trading track only).
+
+## 16. Risk Register
+
+1. `Runaway autonomy risk` -> Mitigation: budget caps, policy checks, kill switch.
+2. `Context bloat/token cost` -> Mitigation: retrieval-first, summary checkpoints.
+3. `Tool misuse` -> Mitigation: allowlist and command-level validators.
+4. `Model instability` -> Mitigation: fallback routes and profile failover.
+5. `Trading loss escalation` -> Mitigation: strict risk agent veto authority.
+
+## 17. Decision Gates
+
+1. Gate 1: P1 signoff before memory/tooling expansion.
+2. Gate 2: P3 signoff before interactive autonomous mode.
+3. Gate 3: P6 signoff before any live trading exposure.
+
+## 18. Documentation Control Mapping
+
+When this plan advances, mandatory updates:
+
+1. Runtime/profiles -> `DOC-020`, `DOC-030`
+2. Integrations/connectors -> `DOC-040`
+3. Governance/process changes -> `DOC-001`, `DOC-050`
+4. Architecture/roadmap updates -> this `DOC-070`
+
+## 19. Revision History
+
+| Version | Date       | Author | Change Summary |
+|---------|------------|--------|----------------|
+| 1.0.0   | 2026-04-14 | Team   | Initial detailed master plan based on full 30-repo reference review |

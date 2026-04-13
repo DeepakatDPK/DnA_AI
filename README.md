@@ -18,6 +18,8 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - Operations runbook: `documentation\DOC-030-Operations-Runbook.md`
 - Any-location access and integration: `documentation\DOC-040-Integrations-and-Any-Location-Access.md`
 - Change and documentation policy: `documentation\DOC-050-Change-Management.md`
+- Reference repo evaluation and adoption plan: `documentation\DOC-060-Reference-Repository-Evaluation.md`
+- Multi-agent master implementation plan: `documentation\DOC-070-Multi-Agent-Platform-Master-Plan.md`
 
 ## Current Runtime Paths
 

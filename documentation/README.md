@@ -28,7 +28,13 @@
 6. `DOC-050-Change-Management.md`  
    Policy for mandatory documentation updates with every change.
 
-7. `..\Models\README.md`  
+7. `DOC-060-Reference-Repository-Evaluation.md`  
+   Evaluation of all reference repositories and adoption roadmap for this project.
+
+8. `DOC-070-Multi-Agent-Platform-Master-Plan.md`  
+   Detailed architecture and phased implementation plan for local multi-agent platform and MT5 trading track.
+
+9. `..\Models\README.md`  
    Live model registry for status and capability tracking.
 
 ## Rule

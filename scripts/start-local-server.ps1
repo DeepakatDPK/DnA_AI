@@ -95,7 +95,7 @@ function Get-RecommendedContext {
         "dynamic-max" {
             if ($sizeGb -le 4) { return 12288 }
             if ($sizeGb -le 10) { return 8192 }
-            if ($sizeGb -le 25) { return 4096 }
+            if ($sizeGb -le 25) { return 6144 }
             if ($sizeGb -le 50) { return 3072 }
             return 2048
         }
