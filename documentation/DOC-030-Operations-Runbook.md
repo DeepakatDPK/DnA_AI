@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.9.0`
+- Version: `1.10.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -66,6 +66,16 @@ Phase 5 connector and platform-expansion scripts:
 - `D:\DnA AI\scripts\list-platform-patterns.ps1`
 - `D:\DnA AI\scripts\run-onyx-lite-pipeline.ps1`
 - `D:\DnA AI\scripts\run-openhands-lite-cycle.ps1`
+
+Phase 6 org automation and governance scripts:
+
+- `D:\DnA AI\scripts\register-event-trigger.ps1`
+- `D:\DnA AI\scripts\list-event-triggers.ps1`
+- `D:\DnA AI\scripts\enqueue-event.ps1`
+- `D:\DnA AI\scripts\process-event-queue.ps1`
+- `D:\DnA AI\scripts\run-org-automation-cycle.ps1`
+- `D:\DnA AI\scripts\validate-autonomous-pr.ps1`
+- `D:\DnA AI\scripts\new-autonomous-pr-brief.ps1`
 
 Launchers:
 
@@ -319,7 +329,69 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-openhands-lite-c
   -Mode simulate
 ```
 
-## 12. Health and Troubleshooting
+## 12. Event Triggers and Autonomous PR Governance (Phase 6)
+
+### 12.1 Enable event trigger
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\register-event-trigger.ps1" `
+  -Name "github-pr-comments" `
+  -Provider github `
+  -EventTypes @("issue_comment","pull_request_review") `
+  -Enabled $true `
+  -Route "run-multi-agent-task"
+```
+
+### 12.2 Queue and process event payload
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\enqueue-event.ps1" `
+  -Provider github `
+  -EventType issue_comment `
+  -TaskHint "Review PR comment and propose updates" `
+  -PayloadJson "{\"repository\":\"DnA_AI\",\"comment\":\"Please improve docs\"}" `
+  -SourceId "github#123"
+
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\process-event-queue.ps1" `
+  -MaxEvents 3 `
+  -ExecutionMode simulate `
+  -Force
+```
+
+### 12.3 Run full org automation cycle
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-org-automation-cycle.ps1" `
+  -MaxEvents 3 `
+  -MaxTasks 3 `
+  -ExecutionMode simulate `
+  -Force
+```
+
+### 12.4 Validate autonomous PR governance
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\validate-autonomous-pr.ps1" `
+  -BranchName "auto/p6-demo" `
+  -BaseBranch "main" `
+  -Title "P6 automation rollout" `
+  -Description "Phase P6 governance and trigger integration." `
+  -ChangedFiles @("documentation/DOC-050-Change-Management.md","scripts/process-event-queue.ps1")
+```
+
+### 12.5 Generate autonomous PR brief
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-autonomous-pr-brief.ps1" `
+  -Title "P6 automation rollout" `
+  -Summary "Implements Phase P6 event-driven workflow." `
+  -Phase "P6" `
+  -BranchName "auto/p6-demo" `
+  -TriggerSource github `
+  -ChangedFiles @("documentation/DOC-050-Change-Management.md","scripts/process-event-queue.ps1")
+```
+
+## 13. Health and Troubleshooting
 
 1. Tool not detected:
    - Run `set-agent-env.ps1`, then rerun `find-agent-tools.ps1`.
@@ -330,13 +402,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-openhands-lite-c
 4. Worktree creation issues:
    - Retry with `-UseNativeGit` in `new-agent-worktree.ps1`.
 
-## 13. Runbook Controls
+## 14. Runbook Controls
 
 1. Do not modify scripts without updating `DOC-030`.
 2. Keep command examples executable as written.
 3. Record major operational changes in `DOC-050`.
 
-## 14. Revision History
+## 15. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -350,3 +422,4 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-openhands-lite-c
 | 1.7.0   | 2026-04-14 | Team   | Added Phase 4 operator modes, dashboard, queue processing, and resume flow |
 | 1.8.0   | 2026-04-14 | Team   | Added Phase 4 dashboard context-load visibility and hardened queue execution metadata |
 | 1.9.0   | 2026-04-14 | Team   | Added Phase 5 connector ingestion operations and Onyx/OpenHands-lite execution workflows |
+| 1.10.0  | 2026-04-14 | Team   | Added Phase 6 event-trigger operations and autonomous PR governance workflow |

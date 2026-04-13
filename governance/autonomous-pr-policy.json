@@ -1,0 +1,22 @@
+﻿{
+  "enabled": true,
+  "branch_pattern": "^auto/[a-z0-9._-]+$",
+  "allowed_base_branches": ["main"],
+  "max_changed_files": 60,
+  "required_docs": [
+    "documentation/DOC-050-Change-Management.md"
+  ],
+  "blocked_paths": [
+    "Models/**/*.gguf",
+    "runtime/**",
+    "memory/long_term/**",
+    "memory/short_term/**"
+  ],
+  "required_checks": [
+    "docs_updated",
+    "validation_commands_executed",
+    "risk_review_completed"
+  ],
+  "require_phase_reference": true,
+  "phase_reference_pattern": "P[0-9]+"
+}

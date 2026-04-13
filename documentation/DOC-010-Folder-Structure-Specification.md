@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-010`
-- Version: `1.6.0`
+- Version: `1.7.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -22,6 +22,8 @@ D:\DnA AI
 |-- Open-llama.cpp-Terminal.cmd
 |-- Open llama.cpp Terminal.lnk
 |-- README.md
+|-- .github\
+|   `-- pull_request_template.md
 |-- documentation\
 |   |-- README.md
 |   |-- DOC-001-Document-Control.md
@@ -71,6 +73,13 @@ D:\DnA AI
 |   |-- list-platform-patterns.ps1
 |   |-- run-onyx-lite-pipeline.ps1
 |   |-- run-openhands-lite-cycle.ps1
+|   |-- register-event-trigger.ps1
+|   |-- list-event-triggers.ps1
+|   |-- enqueue-event.ps1
+|   |-- process-event-queue.ps1
+|   |-- run-org-automation-cycle.ps1
+|   |-- validate-autonomous-pr.ps1
+|   |-- new-autonomous-pr-brief.ps1
 |   |-- memory-api.ps1
 |   |-- measure-context-efficiency.ps1
 |   |-- set-agent-env.ps1
@@ -119,6 +128,13 @@ D:\DnA AI
 |   |-- README.md
 |   `-- patterns\
 |       `-- onyx-openhands-patterns.json
+|-- automation\
+|   |-- README.md
+|   `-- triggers\
+|       `-- trigger-registry.json
+|-- governance\
+|   |-- README.md
+|   `-- autonomous-pr-policy.json
 `-- runtime\
     |-- config\
     |   |-- .gitkeep
@@ -128,6 +144,10 @@ D:\DnA AI
     |   `-- .gitkeep
     |-- ingestion\
     |   `-- .gitkeep
+    |-- events\
+    |   |-- .gitkeep
+    |   `-- pr-requests\
+    |       `-- .gitkeep
     `-- logs\
         `-- .gitkeep
 ```
@@ -142,14 +162,16 @@ D:\DnA AI
 6. `agents\` contains orchestrator and role contracts.
 7. `agents\skills\` contains curated local skill packs and index.
 8. `memory\` contains short-term and long-term memory stores.
-9. `runtime\jobs`, `runtime\logs`, and `runtime\ingestion` are operational output folders.
+9. `runtime\jobs`, `runtime\logs`, `runtime\ingestion`, and `runtime\events` are operational output folders.
 10. `tools\registry` is the source of truth for tool policy and categories.
 11. `runtime\config\operator-mode.json` defines current operator mode.
 12. `runtime\config\operator-queue.json` stores scheduled queue items.
 13. Runtime-generated `runtime\config\*.json` files are not source-controlled.
 14. `connectors\registry\connector-registry.json` is the source of truth for connector onboarding.
 15. `platform\patterns\onyx-openhands-patterns.json` defines local lightweight expansion patterns.
-16. Root README must always link current document set.
+16. `automation\triggers\trigger-registry.json` defines optional Slack/Linear/GitHub event trigger paths.
+17. `governance\autonomous-pr-policy.json` is the source of truth for autonomous PR controls.
+18. Root README must always link current document set.
 
 ## 6. Naming Conventions
 
@@ -177,3 +199,4 @@ A project state is considered conformant when:
 | 1.4.0   | 2026-04-14 | Team   | Added Phase 4 operator mode, queue, and recovery/resume scripts |
 | 1.5.0   | 2026-04-14 | Team   | Marked runtime config JSON artifacts as generated outputs and clarified source-control boundaries |
 | 1.6.0   | 2026-04-14 | Team   | Added Phase 5 connector registry, ingestion runtime, and Onyx/OpenHands-lite pattern assets |
+| 1.7.0   | 2026-04-14 | Team   | Added Phase 6 event automation, PR governance policy assets, and runtime event paths |

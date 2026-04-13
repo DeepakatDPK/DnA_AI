@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.6.0`
+- Version: `1.7.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -220,14 +220,65 @@ Runtime path:
 1. `D:\DnA AI\runtime\ingestion\connector-items.jsonl`
 2. `D:\DnA AI\runtime\ingestion\knowledge-index.json`
 
-## 13. Security and Access Notes
+## 13. Event Trigger and Autonomous PR Governance Integration (Phase 6)
+
+Enable provider trigger:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\register-event-trigger.ps1" `
+  -Name "github-pr-comments" `
+  -Provider github `
+  -EventTypes @("issue_comment","pull_request_review") `
+  -Enabled $true
+```
+
+Queue and process event:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\enqueue-event.ps1" `
+  -Provider github `
+  -EventType issue_comment `
+  -TaskHint "Review PR comment and propose updates" `
+  -PayloadJson "{\"repository\":\"DnA_AI\"}" `
+  -SourceId "github#123"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\process-event-queue.ps1" `
+  -MaxEvents 3 `
+  -ExecutionMode simulate `
+  -Force
+```
+
+Validate and generate governed PR brief:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\validate-autonomous-pr.ps1" `
+  -BranchName "auto/p6-demo" `
+  -BaseBranch "main" `
+  -Title "P6 automation rollout" `
+  -Description "Phase P6 governance and trigger integration." `
+  -ChangedFiles @("documentation/DOC-050-Change-Management.md","scripts/process-event-queue.ps1")
+
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-autonomous-pr-brief.ps1" `
+  -Title "P6 automation rollout" `
+  -Summary "Phase P6 event workflow implementation." `
+  -Phase "P6" `
+  -BranchName "auto/p6-demo" `
+  -TriggerSource github `
+  -ChangedFiles @("documentation/DOC-050-Change-Management.md","scripts/process-event-queue.ps1")
+```
+
+Runtime path:
+
+1. `D:\DnA AI\runtime\events\event-queue.json`
+2. `D:\DnA AI\runtime\events\pr-requests\`
+
+## 14. Security and Access Notes
 
 1. Keep server host `127.0.0.1` for local-only access unless explicitly required.
 2. If exposing beyond localhost, enforce API key and network controls.
 3. Keep autonomous tooling behind allowlists and policy checks.
 4. Do not persist secrets in plain-text project files.
 
-## 14. Revision History
+## 15. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -238,3 +289,4 @@ Runtime path:
 | 1.4.0   | 2026-04-14 | Team   | Added Phase 4 operator mode, queue processing, and resume integration patterns |
 | 1.5.0   | 2026-04-14 | Team   | Added queue execution metadata and runtime config path references for operator workflows |
 | 1.6.0   | 2026-04-14 | Team   | Added Phase 5 connector ingestion and Onyx/OpenHands-lite integration patterns |
+| 1.7.0   | 2026-04-14 | Team   | Added Phase 6 Slack/Linear/GitHub-ready event trigger and autonomous PR governance integrations |

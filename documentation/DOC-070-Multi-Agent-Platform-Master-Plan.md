@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-070`
-- Version: `1.5.0`
+- Version: `1.6.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -306,7 +306,7 @@ Deliverable:
 
 1. Extended platform capabilities with controlled complexity.
 
-### P6: Org Automation Extensions (Weeks 11-12)
+### P6: Org Automation Extensions (Weeks 11-12) - Completed on 2026-04-14
 
 1. Add optional Slack/Linear/GitHub trigger path (if needed).
 2. Add repo-level governance for autonomous PR flows.
@@ -367,7 +367,7 @@ When this plan advances, mandatory updates:
 | P3 | Complete | 2026-04-14 | Policy-based tool router, browser worker, and tool auditing delivered |
 | P4 | Complete | 2026-04-14 | Operator dashboard, mode switching, queue execution, and resume flows delivered |
 | P5 | Complete | 2026-04-14 | Connector ingestion pipeline plus Onyx/OpenHands-lite patterns delivered with controlled local-first scope |
-| P6 | Not started | - | Awaiting explicit start approval |
+| P6 | Complete | 2026-04-14 | Event-trigger queue for Slack/Linear/GitHub-ready flows plus autonomous PR governance controls delivered |
 | P7 | Not started | - | Awaiting explicit start approval |
 
 ## 20. Revision History
@@ -380,3 +380,4 @@ When this plan advances, mandatory updates:
 | 1.3.0   | 2026-04-14 | Team   | Marked Phase 3 complete with tool routing, browser integration, and audit logs |
 | 1.4.0   | 2026-04-14 | Team   | Marked Phase 4 complete with interactive operator mode, queue controls, and resume support |
 | 1.5.0   | 2026-04-14 | Team   | Marked Phase 5 complete with connector-ready ingestion and lightweight Onyx/OpenHands pattern integration |
+| 1.6.0   | 2026-04-14 | Team   | Marked Phase 6 complete with event triggers and repo-level autonomous PR governance workflows |

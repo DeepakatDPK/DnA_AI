@@ -18,10 +18,15 @@ runtime/jobs/*
 runtime/logs/*
 runtime/config/*
 runtime/ingestion/*
+runtime/events/*
 !runtime/jobs/.gitkeep
 !runtime/logs/.gitkeep
 !runtime/config/.gitkeep
 !runtime/ingestion/.gitkeep
+!runtime/events/.gitkeep
+!runtime/events/pr-requests/
+runtime/events/pr-requests/*
+!runtime/events/pr-requests/.gitkeep
 
 # Memory data outputs
 memory/short_term/*

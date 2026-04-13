@@ -1,0 +1,38 @@
+﻿{
+    "triggers":  [
+                     {
+                         "name":  "github-pr-comments",
+                         "provider":  "github",
+                         "event_types":  [
+                                             "issue_comment",
+                                             "pull_request_review"
+                                         ],
+                         "enabled":  true,
+                         "route":  "run-multi-agent-task",
+                         "notes":  "Enabled for Phase 6 validation",
+                         "updated_at":  "2026-04-14T01:39:25"
+                     },
+                     {
+                         "name":  "linear-issues",
+                         "provider":  "linear",
+                         "event_types":  [
+                                             "issue_created",
+                                             "issue_updated"
+                                         ],
+                         "enabled":  false,
+                         "route":  "run-multi-agent-task",
+                         "notes":  "Enable when Linear webhook payloads are integrated."
+                     },
+                     {
+                         "name":  "slack-mentions",
+                         "provider":  "slack",
+                         "event_types":  [
+                                             "app_mention",
+                                             "message"
+                                         ],
+                         "enabled":  false,
+                         "route":  "run-multi-agent-task",
+                         "notes":  "Enable when Slack event bridge is configured."
+                     }
+                 ]
+}

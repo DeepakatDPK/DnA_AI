@@ -60,6 +60,13 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\list-platform-patterns.ps1`
 - `scripts\run-onyx-lite-pipeline.ps1`
 - `scripts\run-openhands-lite-cycle.ps1`
+- `scripts\register-event-trigger.ps1`
+- `scripts\list-event-triggers.ps1`
+- `scripts\enqueue-event.ps1`
+- `scripts\process-event-queue.ps1`
+- `scripts\run-org-automation-cycle.ps1`
+- `scripts\validate-autonomous-pr.ps1`
+- `scripts\new-autonomous-pr-brief.ps1`
 - `Open-llama.cpp-Terminal.cmd`
 - `Open llama.cpp Terminal.lnk` (double-click launcher)
 
@@ -234,4 +241,51 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-openhands-lite-c
   -Task "Iteratively refine deployment checklist" `
   -Iterations 2 `
   -Mode simulate
+```
+
+## Org Automation Extensions (Phase 6)
+
+Enable and inspect event triggers:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\register-event-trigger.ps1" `
+  -Name "github-pr-comments" `
+  -Provider github `
+  -EventTypes @("issue_comment","pull_request_review") `
+  -Enabled $true
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-event-triggers.ps1"
+```
+
+Queue/process events:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\enqueue-event.ps1" `
+  -Provider github `
+  -EventType issue_comment `
+  -TaskHint "Review PR comment and propose updates" `
+  -PayloadJson "{\"repository\":\"DnA_AI\",\"comment\":\"Please improve docs\"}" `
+  -SourceId "github#123"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\process-event-queue.ps1" `
+  -MaxEvents 3 `
+  -ExecutionMode simulate `
+  -Force
+```
+
+Govern autonomous PR flow:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\validate-autonomous-pr.ps1" `
+  -BranchName "auto/p6-demo" `
+  -BaseBranch "main" `
+  -Title "P6 automation rollout" `
+  -Description "Phase P6 governance and trigger integration." `
+  -ChangedFiles @("documentation/DOC-050-Change-Management.md","scripts/process-event-queue.ps1")
+
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-autonomous-pr-brief.ps1" `
+  -Title "P6 automation rollout" `
+  -Summary "Phase P6 event-driven workflow." `
+  -Phase "P6" `
+  -BranchName "auto/p6-demo" `
+  -TriggerSource github `
+  -ChangedFiles @("documentation/DOC-050-Change-Management.md","scripts/process-event-queue.ps1")
 ```
