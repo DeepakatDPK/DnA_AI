@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.5.0`
+- Version: `1.6.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -41,6 +41,12 @@ Phase 2 memory and skills scripts:
 - `D:\DnA AI\scripts\memory-api.ps1`
 - `D:\DnA AI\scripts\list-agent-skills.ps1`
 - `D:\DnA AI\scripts\measure-context-efficiency.ps1`
+
+Phase 3 tooling and browser scripts:
+
+- `D:\DnA AI\scripts\invoke-tool-router.ps1`
+- `D:\DnA AI\scripts\run-browser-agent.ps1`
+- `D:\DnA AI\scripts\view-tool-log.ps1`
 
 Launchers:
 
@@ -150,9 +156,33 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" `
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\measure-context-efficiency.ps1" -RecentJobs 5
 ```
 
-## 8. Worktree Workflow for Parallel Agents
+## 8. Tool Router and Browser Operations (Phase 3)
 
-### 7.1 Create isolated worktree
+### 8.1 Run a policy-checked tool call
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\invoke-tool-router.ps1" `
+  -ToolName "browser.search" `
+  -TaskId "tool-test-01" `
+  -JsonPayload "{\"query\":\"local multi agent memory patterns\",\"top_k\":3}"
+```
+
+### 8.2 Run browser agent end-to-end (search + first page fetch)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-browser-agent.ps1" `
+  -Query "tool routing policy patterns"
+```
+
+### 8.3 View recent tool log entries
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\view-tool-log.ps1" -Last 20
+```
+
+## 9. Worktree Workflow for Parallel Agents
+
+### 9.1 Create isolated worktree
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-agent-worktree.ps1" `
@@ -160,13 +190,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-agent-worktree.p
   -AgentName "executor"
 ```
 
-### 7.2 List active worktrees
+### 9.2 List active worktrees
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees.ps1"
 ```
 
-## 9. Health and Troubleshooting
+## 10. Health and Troubleshooting
 
 1. Tool not detected:
    - Run `set-agent-env.ps1`, then rerun `find-agent-tools.ps1`.
@@ -177,13 +207,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees
 4. Worktree creation issues:
    - Retry with `-UseNativeGit` in `new-agent-worktree.ps1`.
 
-## 10. Runbook Controls
+## 11. Runbook Controls
 
 1. Do not modify scripts without updating `DOC-030`.
 2. Keep command examples executable as written.
 3. Record major operational changes in `DOC-050`.
 
-## 11. Revision History
+## 12. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -193,3 +223,4 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees
 | 1.3.0   | 2026-04-13 | Team   | Reset default profile to dynamic-max while keeping nvidia-max as optional |
 | 1.4.0   | 2026-04-14 | Team   | Added Phase 1 agent toolchain, orchestrator execution, and worktree workflow |
 | 1.5.0   | 2026-04-14 | Team   | Added Phase 2 memory operations, skills listing, and token-efficiency measurement |
+| 1.6.0   | 2026-04-14 | Team   | Added Phase 3 tool router, browser agent, and tool-log operations |

@@ -12,6 +12,12 @@ Phase 2 additions:
 2. Summary checkpoints for planner/executor/reviewer
 3. Token metrics per run (`token-metrics.json`)
 
+Phase 3 additions:
+
+1. Autonomous tool calls via policy router (`invoke-tool-router.ps1`)
+2. Browser observations added to role prompts
+3. Per-call tool audit logs in `runtime\logs\tool-calls.jsonl`
+
 Run from project root:
 
 ```powershell

@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.2.0`
+- Version: `1.3.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -124,17 +124,41 @@ Orchestrator role prompts automatically include active skill snippets from:
 
 - `D:\DnA AI\agents\skills\`
 
-## 10. Security and Access Notes
+## 10. Tool Router and Browser Integration Pattern (Phase 3)
+
+Policy-based tool invocation:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\invoke-tool-router.ps1" `
+  -ToolName "browser.search" `
+  -TaskId "phase3-demo" `
+  -JsonPayload "{\"query\":\"llama.cpp orchestration\",\"top_k\":3}"
+```
+
+Browser worker orchestration:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-browser-agent.ps1" `
+  -Query "local ai browser automation"
+```
+
+Tool logs:
+
+1. `D:\DnA AI\runtime\logs\tool-calls.jsonl`
+2. `D:\DnA AI\runtime\logs\tool-budget.json`
+
+## 11. Security and Access Notes
 
 1. Keep server host `127.0.0.1` for local-only access unless explicitly required.
 2. If exposing beyond localhost, enforce API key and network controls.
 3. Keep autonomous tooling behind allowlists and policy checks.
 4. Do not persist secrets in plain-text project files.
 
-## 11. Revision History
+## 12. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-13 | Team   | Initial integration and any-location guide |
 | 1.1.0   | 2026-04-14 | Team   | Added agent-tool environment setup, detection, orchestrator, and worktree integration patterns |
 | 1.2.0   | 2026-04-14 | Team   | Added memory API and skill integration patterns for Phase 2 |
+| 1.3.0   | 2026-04-14 | Team   | Added Phase 3 policy-based tool router and browser integration patterns |

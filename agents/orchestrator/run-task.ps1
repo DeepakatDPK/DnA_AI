@@ -13,6 +13,7 @@ $contractsPath = Join-Path $projectRoot "agents\roles\role-contracts.json"
 $skillsRoot = Join-Path $projectRoot "agents\skills"
 $jobsRoot = Join-Path $projectRoot "runtime\jobs"
 $memoryRoot = Join-Path $projectRoot "memory"
+$toolRouter = Join-Path $projectRoot "scripts\invoke-tool-router.ps1"
 $memoryModulePath = Join-Path $PSScriptRoot "memory.psm1"
 
 if (-not (Test-Path -LiteralPath $contractsPath -PathType Leaf)) {
@@ -21,6 +22,10 @@ if (-not (Test-Path -LiteralPath $contractsPath -PathType Leaf)) {
 }
 if (-not (Test-Path -LiteralPath $memoryModulePath -PathType Leaf)) {
     Write-Error "Missing memory module: $memoryModulePath"
+    exit 1
+}
+if (-not (Test-Path -LiteralPath $toolRouter -PathType Leaf)) {
+    Write-Error "Missing tool router: $toolRouter"
     exit 1
 }
 if (-not (Test-Path -LiteralPath $jobsRoot -PathType Container)) {
@@ -79,7 +84,8 @@ function Build-RolePrompt {
         [string]$PlannerOutput,
         [string]$ExecutorOutput,
         [string]$MemoryContext,
-        [string]$SkillContext
+        [string]$SkillContext,
+        [string]$ToolContext
     )
 
     switch ($RoleId) {
@@ -94,6 +100,9 @@ $MemoryContext
 
 Active Skill Snippets:
 $SkillContext
+
+Tool Observations:
+$ToolContext
 
 Output strict sections:
 - Scope
@@ -117,6 +126,9 @@ $MemoryContext
 Active Skill Snippets:
 $SkillContext
 
+Tool Observations:
+$ToolContext
+
 Output strict sections:
 - Execution Steps
 - Implementation Notes
@@ -138,6 +150,9 @@ $ExecutorOutput
 
 Relevant Memory:
 $MemoryContext
+
+Tool Observations:
+$ToolContext
 
 Output strict sections:
 - Findings
@@ -196,13 +211,62 @@ $($PromptText.Substring(0, [Math]::Min($PromptText.Length, 520)))
     }
 }
 
+function Get-ToolObservations {
+    param(
+        [string]$TaskText,
+        [string]$TaskIdentifier
+    )
+
+    try {
+        $searchPayload = @{
+            query = $TaskText
+            top_k = 3
+        } | ConvertTo-Json -Depth 5 -Compress
+        $searchRaw = & $toolRouter -ToolName "browser.search" -TaskId $TaskIdentifier -JsonPayload $searchPayload
+        $searchObj = $searchRaw | ConvertFrom-Json
+
+        $links = @()
+        if ($searchObj.result -and $searchObj.result.items) {
+            $links = @($searchObj.result.items)
+        }
+
+        $lines = New-Object System.Collections.Generic.List[string]
+        $maxLinks = [Math]::Min($links.Count, 3)
+        for ($i = 0; $i -lt $maxLinks; $i++) {
+            $item = $links[$i]
+            $lines.Add("Result $($i + 1): $($item.title) | $($item.url)")
+        }
+
+        if ($links.Count -gt 0 -and $links[0].url) {
+            $fetchPayload = @{
+                url = [string]$links[0].url
+            } | ConvertTo-Json -Depth 5 -Compress
+            $fetchRaw = & $toolRouter -ToolName "browser.fetch-page" -TaskId $TaskIdentifier -JsonPayload $fetchPayload
+            $fetchObj = $fetchRaw | ConvertFrom-Json
+            if ($fetchObj.result -and $fetchObj.result.data -and $fetchObj.result.data.content) {
+                $content = [string]$fetchObj.result.data.content
+                if ($content.Length -gt 800) {
+                    $content = $content.Substring(0, 800)
+                }
+                $lines.Add("Top page snippet: $content")
+            }
+        }
+
+        $joined = ($lines -join "`n")
+        return (Compress-TextBlock -Text $joined -MaxLines 10 -MaxChars 1000)
+    } catch {
+        return "Tool observation unavailable: $($_.Exception.Message)"
+    }
+}
+
 $timeline = New-Object System.Collections.Generic.List[object]
 $tokenMetrics = New-Object System.Collections.Generic.List[object]
 
 $memoryContext = Get-RelevantMemoryContext -EpisodicFile $memoryPaths.EpisodicFile -TaskQuery $Task -TopK 3 -MaxChars 1400
 $skillContext = Get-SkillSnippets -BaseSkillsDir $skillsRoot -MaxSkills 4
+$toolContext = Get-ToolObservations -TaskText $Task -TaskIdentifier $JobId
 
-$plannerPrompt = Build-RolePrompt -RoleId "planner" -TaskText $Task -PlannerOutput "" -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext
+$plannerPrompt = Build-RolePrompt -RoleId "planner" -TaskText $Task -PlannerOutput "" -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
 $plannerOutput = Invoke-Role -RoleId "planner" -PromptText $plannerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
 $plannerPath = Join-Path $jobDir "01-planner.md"
 Set-Content -LiteralPath $plannerPath -Value $plannerOutput -Encoding UTF8
@@ -222,7 +286,7 @@ $tokenMetrics.Add([PSCustomObject]@{
     reduction_pct = $plannerReductionPct
 })
 
-$executorPrompt = Build-RolePrompt -RoleId "executor" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext
+$executorPrompt = Build-RolePrompt -RoleId "executor" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
 $executorOutput = Invoke-Role -RoleId "executor" -PromptText $executorPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
 $executorPath = Join-Path $jobDir "02-executor.md"
 Set-Content -LiteralPath $executorPath -Value $executorOutput -Encoding UTF8
@@ -232,7 +296,7 @@ $executorSummary = Compress-TextBlock -Text $executorOutput -MaxLines 10 -MaxCha
 $executorSummaryPath = Join-Path $jobDir "20-checkpoint-executor-summary.md"
 Set-Content -LiteralPath $executorSummaryPath -Value $executorSummary -Encoding UTF8
 
-$reviewerPrompt = Build-RolePrompt -RoleId "reviewer" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput $executorSummary -MemoryContext $memoryContext -SkillContext $skillContext
+$reviewerPrompt = Build-RolePrompt -RoleId "reviewer" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput $executorSummary -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
 $reviewerOutput = Invoke-Role -RoleId "reviewer" -PromptText $reviewerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
 $reviewerPath = Join-Path $jobDir "03-reviewer.md"
 Set-Content -LiteralPath $reviewerPath -Value $reviewerOutput -Encoding UTF8
@@ -326,6 +390,7 @@ $summary = [PSCustomObject]@{
     mode = $Mode
     created_at = (Get-Date).ToString("s")
     memory_context_chars = if ($memoryContext) { $memoryContext.Length } else { 0 }
+    tool_context_chars = if ($toolContext) { $toolContext.Length } else { 0 }
     outputs = $timeline
     token_metrics = $tokenReport
 }

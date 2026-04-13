@@ -44,6 +44,9 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\memory-api.ps1`
 - `scripts\list-agent-skills.ps1`
 - `scripts\measure-context-efficiency.ps1`
+- `scripts\invoke-tool-router.ps1`
+- `scripts\run-browser-agent.ps1`
+- `scripts\view-tool-log.ps1`
 - `Open-llama.cpp-Terminal.cmd`
 - `Open llama.cpp Terminal.lnk` (double-click launcher)
 
@@ -123,4 +126,28 @@ Measure token/context efficiency:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\measure-context-efficiency.ps1" -RecentJobs 5
+```
+
+## Tool Router and Browser (Phase 3)
+
+Invoke a policy-checked tool:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\invoke-tool-router.ps1" `
+  -ToolName "browser.search" `
+  -TaskId "phase3-check" `
+  -JsonPayload "{\"query\":\"multi agent policy router\",\"top_k\":3}"
+```
+
+Run browser agent:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-browser-agent.ps1" `
+  -Query "local browser worker ai orchestration"
+```
+
+View tool call logs:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\view-tool-log.ps1" -Last 20
 ```

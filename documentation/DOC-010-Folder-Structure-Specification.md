@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-010`
-- Version: `1.2.0`
+- Version: `1.3.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -55,6 +55,9 @@ D:\DnA AI
 |   |-- open-llama-shell.ps1
 |   |-- run-local-chat.ps1
 |   |-- run-multi-agent-task.ps1
+|   |-- invoke-tool-router.ps1
+|   |-- run-browser-agent.ps1
+|   |-- view-tool-log.ps1
 |   |-- memory-api.ps1
 |   |-- measure-context-efficiency.ps1
 |   |-- set-agent-env.ps1
@@ -87,6 +90,12 @@ D:\DnA AI
 |   |   `-- .gitkeep
 |   `-- long_term\
 |       `-- .gitkeep
+|-- tools\
+|   |-- README.md
+|   |-- registry\
+|   |   `-- tool-registry.json
+|   `-- browser\
+|       `-- browser-worker.ps1
 `-- runtime\
     |-- jobs\
     |   `-- .gitkeep
@@ -105,7 +114,8 @@ D:\DnA AI
 7. `agents\skills\` contains curated local skill packs and index.
 8. `memory\` contains short-term and long-term memory stores.
 9. `runtime\jobs` and `runtime\logs` are operational output folders.
-10. Root README must always link current document set.
+10. `tools\registry` is the source of truth for tool policy and categories.
+11. Root README must always link current document set.
 
 ## 6. Naming Conventions
 
@@ -129,3 +139,4 @@ A project state is considered conformant when:
 | 1.0.0   | 2026-04-13 | Team   | Initial folder structure specification |
 | 1.1.0   | 2026-04-14 | Team   | Added Phase 1 multi-agent folders, scripts, and runtime directories |
 | 1.2.0   | 2026-04-14 | Team   | Added Phase 2 memory layer, skill packs, and efficiency measurement scripts |
+| 1.3.0   | 2026-04-14 | Team   | Added Phase 3 tooling layer, browser worker, and router scripts |

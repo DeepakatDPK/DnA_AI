@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0.0",
+  "default_max_calls_per_task": 12,
+  "tools": [
+    {
+      "name": "file.read",
+      "category": "filesystem",
+      "policy": "allow",
+      "description": "Read file content from local filesystem."
+    },
+    {
+      "name": "file.write",
+      "category": "filesystem",
+      "policy": "allow-with-guard",
+      "description": "Write file content to local filesystem."
+    },
+    {
+      "name": "git.status",
+      "category": "git",
+      "policy": "allow",
+      "description": "Read repository status."
+    },
+    {
+      "name": "git.diff",
+      "category": "git",
+      "policy": "allow",
+      "description": "Read repository diffs."
+    },
+    {
+      "name": "shell.command",
+      "category": "shell",
+      "policy": "allow-with-guard",
+      "description": "Run bounded shell command."
+    },
+    {
+      "name": "web.fetch",
+      "category": "web",
+      "policy": "allow",
+      "description": "Fetch webpage content via HTTP."
+    },
+    {
+      "name": "browser.search",
+      "category": "browser",
+      "policy": "allow",
+      "description": "Run web search and return top links."
+    },
+    {
+      "name": "browser.fetch-page",
+      "category": "browser",
+      "policy": "allow",
+      "description": "Fetch and extract page content."
+    },
+    {
+      "name": "mt5.place-order",
+      "category": "trading",
+      "policy": "deny",
+      "description": "Place MT5 order. Disabled until trading phase gates are completed."
+    }
+  ]
+}

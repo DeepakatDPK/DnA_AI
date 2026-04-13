@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-070`
-- Version: `1.2.0`
+- Version: `1.3.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -267,7 +267,7 @@ Completion evidence:
 4. Orchestrator now writes summary checkpoints and `token-metrics.json`.
 5. Validation run produced `52.81%` context/token reduction on measured job.
 
-### P3: Tool Router and Browser Agent (Weeks 5-6)
+### P3: Tool Router and Browser Agent (Weeks 5-6) - Completed on 2026-04-14
 
 1. Implement tool registry and policy engine.
 2. Integrate autonomous browser worker (`lightpanda` path).
@@ -276,6 +276,16 @@ Completion evidence:
 Deliverable:
 
 1. Agents autonomously call tools/browser with auditable traces.
+
+Completion evidence:
+
+1. Tool registry implemented: `tools\registry\tool-registry.json`.
+2. Policy router implemented: `scripts\invoke-tool-router.ps1` with guard/deny logic.
+3. Browser worker implemented: `tools\browser\browser-worker.ps1` and `scripts\run-browser-agent.ps1`.
+4. Tool logs and budgets implemented:
+   - `runtime\logs\tool-calls.jsonl`
+   - `runtime\logs\tool-budget.json`
+5. Orchestrator automatically calls browser tools and injects tool observations into prompts.
 
 ### P4: Interactive AI Operator Mode (Weeks 7-8)
 
@@ -354,7 +364,7 @@ When this plan advances, mandatory updates:
 | P0 | Complete | 2026-04-13 | Local llama.cpp baseline and controls in place |
 | P1 | Complete | 2026-04-14 | Foundation build delivered and validated |
 | P2 | Complete | 2026-04-14 | Memory layer, skills integration, and token reduction metrics delivered |
-| P3 | Not started | - | Awaiting explicit start approval |
+| P3 | Complete | 2026-04-14 | Policy-based tool router, browser worker, and tool auditing delivered |
 | P4 | Not started | - | Awaiting explicit start approval |
 | P5 | Not started | - | Awaiting explicit start approval |
 | P6 | Not started | - | Awaiting explicit start approval |
@@ -367,3 +377,4 @@ When this plan advances, mandatory updates:
 | 1.0.0   | 2026-04-14 | Team   | Initial detailed master plan based on full 30-repo reference review |
 | 1.1.0   | 2026-04-14 | Team   | Marked Phase 1 complete and added phase status snapshot |
 | 1.2.0   | 2026-04-14 | Team   | Marked Phase 2 complete with memory, skills, and token-efficiency evidence |
+| 1.3.0   | 2026-04-14 | Team   | Marked Phase 3 complete with tool routing, browser integration, and audit logs |
