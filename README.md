@@ -2,6 +2,8 @@
 
 This repository is configured for running local LLMs with `llama.cpp` on Windows.
 
+Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
+
 ## Project Scope
 
 - Host GGUF models in `Models\`
@@ -31,6 +33,9 @@ This repository is configured for running local LLMs with `llama.cpp` on Windows
 - `scripts\set-llama-env.ps1`
 - `scripts\run-local-chat.ps1`
 - `scripts\start-local-server.ps1`
+- `scripts\open-llama-shell.ps1`
+- `Open-llama.cpp-Terminal.cmd`
+- `Open llama.cpp Terminal.lnk` (double-click launcher)
 
 ## Startup (Fast Path)
 
@@ -45,3 +50,21 @@ To run server:
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-local-server.ps1"
 ```
+
+Performance profile options:
+
+- `dynamic-max` (default): adaptive GPU + CPU + RAM
+- `nvidia-max`: force max NVIDIA usage (`Vulkan1`, `-ngl all`)
+- `balanced`: lower memory pressure
+- `cpu-only`: force CPU mode
+
+## One-Click Numbered Launch
+
+Double-click:
+
+- `D:\DnA AI\Open llama.cpp Terminal.lnk`
+
+The launcher now shows numbered model options (`[1]`, `[2]`, `[3]`).
+
+- Enter a number to launch that model immediately.
+- Sharded/incomplete models are marked `Downloading` and blocked until complete.

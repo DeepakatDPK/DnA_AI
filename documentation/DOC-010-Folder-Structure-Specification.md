@@ -19,6 +19,8 @@ Define the standard and controlled folder structure for the local LLM workspace.
 
 ```text
 D:\DnA AI
+├─ Open-llama.cpp-Terminal.cmd
+├─ Open llama.cpp Terminal.lnk
 ├─ README.md
 ├─ documentation\
 │  ├─ README.md
@@ -47,6 +49,7 @@ D:\DnA AI
 │     └─ Qwen3-Coder-30B-A3B-Instruct-Q5_K_M.gguf
 └─ scripts\
    ├─ find-gguf-model.ps1
+   ├─ open-llama-shell.ps1
    ├─ set-llama-env.ps1
    ├─ run-local-chat.ps1
    └─ start-local-server.ps1

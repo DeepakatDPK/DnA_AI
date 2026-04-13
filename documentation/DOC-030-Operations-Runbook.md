@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.0.0`
+- Version: `1.3.0`
 - Effective Date: `2026-04-13`
 - Status: `Approved for Use`
 
@@ -11,12 +11,36 @@
 
 Provide a repeatable operational runbook for local model discovery, interactive chat, API serving, and health checks.
 
+Default runtime profile is `dynamic-max` (adaptive GPU + CPU + RAM).
+
 ## 3. Operational Scripts
 
 - `D:\DnA AI\scripts\find-gguf-model.ps1`
 - `D:\DnA AI\scripts\set-llama-env.ps1`
 - `D:\DnA AI\scripts\run-local-chat.ps1`
 - `D:\DnA AI\scripts\start-local-server.ps1`
+- `D:\DnA AI\scripts\open-llama-shell.ps1`
+- `D:\DnA AI\Open-llama.cpp-Terminal.cmd`
+- `D:\DnA AI\Open llama.cpp Terminal.lnk`
+
+## 3.1 One-Click Launcher
+
+Double-click:
+
+- `D:\DnA AI\Open llama.cpp Terminal.lnk`
+
+This opens a PowerShell terminal that:
+
+1. Activates the local `llama.cpp` session environment.
+2. Sets working folder to `D:\DnA AI`.
+3. Lists numbered model options by folder.
+4. Prompts for model number (`1`, `2`, `3`, ...), then launches selected model.
+
+Behavior notes:
+
+1. Single-file models show `Ready`.
+2. Sharded models show `sharded X/Y`.
+3. Incomplete shard sets show `Downloading` and are not launched.
 
 ## 4. Standard Operation Sequence
 
@@ -83,7 +107,25 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" 
 ### CPU-only mode
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" -GpuLayers 0
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" -PerformanceProfile cpu-only
+```
+
+### Balanced mode
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" -PerformanceProfile balanced
+```
+
+### Explicit NVIDIA max mode
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" -PerformanceProfile nvidia-max
+```
+
+### Explicit dynamic max mode
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" -PerformanceProfile dynamic-max
 ```
 
 ### Protected API
@@ -108,7 +150,7 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-local-server.p
 2. Missing model:
    - Ensure `.gguf` files exist and paths are correct.
 3. Out of memory:
-   - Use smaller model or set `-GpuLayers 0`.
+   - Use smaller model or switch to `-PerformanceProfile balanced` or `cpu-only`.
 4. API connection failure:
    - Verify server process is running and port `8080` is open.
 
@@ -123,3 +165,6 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-local-server.p
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-13 | Team   | Initial runbook |
+| 1.1.0   | 2026-04-13 | Team   | Added adaptive dynamic profile defaults and profile modes |
+| 1.2.0   | 2026-04-13 | Team   | Set NVIDIA-max as default profile and added explicit mode examples |
+| 1.3.0   | 2026-04-13 | Team   | Reset default profile to dynamic-max while keeping nvidia-max as optional |

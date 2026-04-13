@@ -2,11 +2,14 @@ param(
     [string]$Model,
     [string]$ListenHost = "127.0.0.1",
     [int]$Port = 8080,
-    [int]$Context = 8192,
-    [string]$GpuLayers = "auto",
+    [int]$Context = 0,
+    [string]$GpuLayers = "",
+    [string]$Device = "",
     [int]$Threads = 0,
     [string]$Alias = "local-llm",
-    [string]$ApiKey
+    [string]$ApiKey,
+    [ValidateSet("nvidia-max", "dynamic-max", "balanced", "cpu-only")]
+    [string]$PerformanceProfile = "dynamic-max"
 )
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -69,6 +72,82 @@ function Resolve-ModelPath {
     return ($allModels | Select-Object -First 1).FullName
 }
 
+function Get-RecommendedContext {
+    param(
+        [string]$ResolvedModelPath,
+        [string]$Profile,
+        [int]$RequestedContext
+    )
+
+    if ($RequestedContext -gt 0) {
+        return $RequestedContext
+    }
+
+    $sizeGb = [math]::Round(((Get-Item -LiteralPath $ResolvedModelPath).Length / 1GB), 2)
+    switch ($Profile) {
+        "nvidia-max" {
+            if ($sizeGb -le 4) { return 12288 }
+            if ($sizeGb -le 10) { return 8192 }
+            if ($sizeGb -le 25) { return 4096 }
+            if ($sizeGb -le 50) { return 3072 }
+            return 2048
+        }
+        "dynamic-max" {
+            if ($sizeGb -le 4) { return 12288 }
+            if ($sizeGb -le 10) { return 8192 }
+            if ($sizeGb -le 25) { return 4096 }
+            if ($sizeGb -le 50) { return 3072 }
+            return 2048
+        }
+        "balanced" {
+            if ($sizeGb -le 10) { return 8192 }
+            if ($sizeGb -le 25) { return 4096 }
+            return 2048
+        }
+        "cpu-only" {
+            if ($sizeGb -le 10) { return 4096 }
+            return 2048
+        }
+        default {
+            return 4096
+        }
+    }
+}
+
+function Get-EffectiveGpuLayers {
+    param(
+        [string]$RequestedGpuLayers,
+        [string]$Profile
+    )
+
+    if (-not [string]::IsNullOrWhiteSpace($RequestedGpuLayers)) {
+        return $RequestedGpuLayers
+    }
+
+    switch ($Profile) {
+        "cpu-only" { return "0" }
+        "nvidia-max" { return "all" }
+        default { return "auto" }
+    }
+}
+
+function Get-EffectiveDevice {
+    param(
+        [string]$RequestedDevice,
+        [string]$Profile
+    )
+
+    if (-not [string]::IsNullOrWhiteSpace($RequestedDevice)) {
+        return $RequestedDevice
+    }
+
+    switch ($Profile) {
+        "nvidia-max" { return "Vulkan1" }
+        "cpu-only" { return "none" }
+        default { return "" }
+    }
+}
+
 try {
     $modelPath = Resolve-ModelPath -ModelInput $Model -BaseModelsDir $modelsDir
 } catch {
@@ -76,23 +155,38 @@ try {
     exit 1
 }
 
+$effectiveContext = Get-RecommendedContext -ResolvedModelPath $modelPath -Profile $PerformanceProfile -RequestedContext $Context
+$effectiveGpuLayers = Get-EffectiveGpuLayers -RequestedGpuLayers $GpuLayers -Profile $PerformanceProfile
+$effectiveDevice = Get-EffectiveDevice -RequestedDevice $Device -Profile $PerformanceProfile
+
 if ($Threads -le 0) {
     $Threads = [Environment]::ProcessorCount
 }
 
 Write-Host "Using model: $modelPath"
+if ([string]::IsNullOrWhiteSpace($effectiveDevice)) {
+    Write-Host "Profile: $PerformanceProfile | GPU layers: $effectiveGpuLayers | Context: $effectiveContext | Threads: $Threads"
+} else {
+    Write-Host "Profile: $PerformanceProfile | Device: $effectiveDevice | GPU layers: $effectiveGpuLayers | Context: $effectiveContext | Threads: $Threads"
+}
 Write-Host "Starting server on http://${ListenHost}:$Port ..."
 
 $invokeArgs = @(
     "-m", $modelPath,
     "--host", $ListenHost,
     "--port", $Port,
-    "-c", $Context,
-    "-ngl", $GpuLayers,
+    "-c", $effectiveContext,
+    "-ngl", $effectiveGpuLayers,
     "-t", $Threads,
+    "-tb", $Threads,
+    "-fit", "on",
     "-a", $Alias,
     "--jinja"
 )
+
+if (-not [string]::IsNullOrWhiteSpace($effectiveDevice)) {
+    $invokeArgs += @("-dev", $effectiveDevice)
+}
 
 if (-not [string]::IsNullOrWhiteSpace($ApiKey)) {
     $invokeArgs += @("--api-key", $ApiKey)

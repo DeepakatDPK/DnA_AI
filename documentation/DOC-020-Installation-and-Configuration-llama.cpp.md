@@ -84,9 +84,14 @@ hf auth login
 1. GPU layers:
    - `-ngl auto` recommended default
    - `-ngl 0` for CPU-only fallback
-2. Context:
+2. Performance profile (`run-local-chat.ps1` / `start-local-server.ps1`):
+   - `dynamic-max` (default): maximize adaptive use of GPU + CPU + RAM
+   - `nvidia-max`: prioritize NVIDIA GPU (`Vulkan1`) with full layer offload
+   - `balanced`: reduce memory pressure
+   - `cpu-only`: force CPU-only execution
+3. Context:
    - Start with `-c 4096` or `-c 8192`
-3. Threads:
+4. Threads:
    - Default to CPU core count unless constrained
 
 ## 9. Known Operational Considerations
