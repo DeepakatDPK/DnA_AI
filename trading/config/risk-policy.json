@@ -1,0 +1,12 @@
+﻿{
+  "symbol": "XAUUSD",
+  "max_risk_per_trade_pct": 0.5,
+  "max_daily_drawdown_pct": 2.0,
+  "max_open_positions": 1,
+  "min_risk_reward_ratio": 1.4,
+  "default_equity_usd": 10000,
+  "allowed_execution_modes": ["sim", "demo"],
+  "sl_distance_usd": 2.0,
+  "tp_distance_usd": 3.0,
+  "kill_switch_file": "trading/config/KILL_SWITCH"
+}

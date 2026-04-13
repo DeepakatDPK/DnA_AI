@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-010`
-- Version: `1.7.0`
+- Version: `1.8.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -80,6 +80,12 @@ D:\DnA AI
 |   |-- run-org-automation-cycle.ps1
 |   |-- validate-autonomous-pr.ps1
 |   |-- new-autonomous-pr-brief.ps1
+|   |-- import-market-data.ps1
+|   |-- run-trading-backtest.ps1
+|   |-- run-trading-cycle.ps1
+|   |-- run-trading-validation-suite.ps1
+|   |-- update-trading-gate.ps1
+|   |-- get-trading-status.ps1
 |   |-- memory-api.ps1
 |   |-- measure-context-efficiency.ps1
 |   |-- set-agent-env.ps1
@@ -135,6 +141,24 @@ D:\DnA AI
 |-- governance\
 |   |-- README.md
 |   `-- autonomous-pr-policy.json
+|-- trading\
+|   |-- README.md
+|   |-- config\
+|   |   `-- risk-policy.json
+|   |-- mt5\
+|   |   `-- adapter.psm1
+|   |-- engine\
+|   |   `-- trading-core.psm1
+|   |-- strategies\
+|   |   `-- xauusd-signal.ps1
+|   |-- data\
+|   |   `-- .gitkeep
+|   |-- audit\
+|   |   |-- .gitkeep
+|   |   `-- backtests\
+|   |       `-- .gitkeep
+|   `-- gates\
+|       `-- gate-status.json
 `-- runtime\
     |-- config\
     |   |-- .gitkeep
@@ -171,7 +195,9 @@ D:\DnA AI
 15. `platform\patterns\onyx-openhands-patterns.json` defines local lightweight expansion patterns.
 16. `automation\triggers\trigger-registry.json` defines optional Slack/Linear/GitHub event trigger paths.
 17. `governance\autonomous-pr-policy.json` is the source of truth for autonomous PR controls.
-18. Root README must always link current document set.
+18. `trading\` contains MT5 adapter abstractions, signal/risk logic, and gate controls.
+19. Runtime trading market data and audit artifacts are not source-controlled (`trading\data\*.csv`, `trading\audit\*`).
+20. Root README must always link current document set.
 
 ## 6. Naming Conventions
 
@@ -200,3 +226,4 @@ A project state is considered conformant when:
 | 1.5.0   | 2026-04-14 | Team   | Marked runtime config JSON artifacts as generated outputs and clarified source-control boundaries |
 | 1.6.0   | 2026-04-14 | Team   | Added Phase 5 connector registry, ingestion runtime, and Onyx/OpenHands-lite pattern assets |
 | 1.7.0   | 2026-04-14 | Team   | Added Phase 6 event automation, PR governance policy assets, and runtime event paths |
+| 1.8.0   | 2026-04-14 | Team   | Added Phase 7 trading track modules, scripts, and gate-control assets |

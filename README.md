@@ -67,6 +67,12 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\run-org-automation-cycle.ps1`
 - `scripts\validate-autonomous-pr.ps1`
 - `scripts\new-autonomous-pr-brief.ps1`
+- `scripts\import-market-data.ps1`
+- `scripts\run-trading-backtest.ps1`
+- `scripts\run-trading-cycle.ps1`
+- `scripts\run-trading-validation-suite.ps1`
+- `scripts\update-trading-gate.ps1`
+- `scripts\get-trading-status.ps1`
 - `Open-llama.cpp-Terminal.cmd`
 - `Open llama.cpp Terminal.lnk` (double-click launcher)
 
@@ -288,4 +294,33 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-autonomous-pr-br
   -BranchName "auto/p6-demo" `
   -TriggerSource github `
   -ChangedFiles @("documentation/DOC-050-Change-Management.md","scripts/process-event-queue.ps1")
+```
+
+## Trading Program (Phase 7)
+
+Generate market data, run backtest, and update Gate A:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\import-market-data.ps1" `
+  -GenerateSample `
+  -Points 320
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-backtest.ps1" `
+  -DataFile "D:\DnA AI\trading\data\XAUUSD_market.csv" `
+  -UpdateGate
+```
+
+Run full validation suite (advances Gates A-C):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-validation-suite.ps1"
+```
+
+Run one cycle and inspect status:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-cycle.ps1" `
+  -Mode demo `
+  -DataFile "D:\DnA AI\trading\data\XAUUSD_market.csv" `
+  -UpdateGate
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-trading-status.ps1" -LastTrades 10
 ```

@@ -4,7 +4,7 @@
 
 - Document ID: `DOC-001`
 - Title: `Document Control`
-- Version: `1.3.0`
+- Version: `1.4.0`
 - Owner: `DnA AI Project Team`
 - Effective Date: `2026-04-13`
 - Classification: `Internal`
@@ -73,3 +73,4 @@ Every operational change must include:
 | 1.1.0   | 2026-04-14 | Team   | Added phase-driven update governance alignment for multi-agent platform expansion |
 | 1.2.0   | 2026-04-14 | Team   | Added connector-ingestion and pattern-expansion documentation control coverage |
 | 1.3.0   | 2026-04-14 | Team   | Added event-driven automation and autonomous PR governance documentation control coverage |
+| 1.4.0   | 2026-04-14 | Team   | Added trading-track documentation control coverage for MT5 adapter, risk policy, and gate lifecycle artifacts |

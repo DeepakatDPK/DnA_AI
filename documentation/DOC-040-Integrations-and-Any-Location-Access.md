@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.7.0`
+- Version: `1.8.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -271,14 +271,51 @@ Runtime path:
 1. `D:\DnA AI\runtime\events\event-queue.json`
 2. `D:\DnA AI\runtime\events\pr-requests\`
 
-## 14. Security and Access Notes
+## 14. Trading Track Integration Pattern (Phase 7)
+
+Generate sample data and run backtest:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\import-market-data.ps1" `
+  -GenerateSample `
+  -Points 320
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-backtest.ps1" `
+  -DataFile "D:\DnA AI\trading\data\XAUUSD_market.csv" `
+  -UpdateGate
+```
+
+Execute simulated or demo cycle via MT5 adapter abstraction:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-cycle.ps1" `
+  -Mode sim `
+  -DataFile "D:\DnA AI\trading\data\XAUUSD_market.csv" `
+  -UpdateGate
+```
+
+Run full validation suite and inspect status:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-validation-suite.ps1"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-trading-status.ps1" -LastTrades 10
+```
+
+Core files:
+
+1. `D:\DnA AI\trading\mt5\adapter.psm1`
+2. `D:\DnA AI\trading\engine\trading-core.psm1`
+3. `D:\DnA AI\trading\config\risk-policy.json`
+4. `D:\DnA AI\trading\gates\gate-status.json`
+
+## 15. Security and Access Notes
 
 1. Keep server host `127.0.0.1` for local-only access unless explicitly required.
 2. If exposing beyond localhost, enforce API key and network controls.
 3. Keep autonomous tooling behind allowlists and policy checks.
 4. Do not persist secrets in plain-text project files.
+5. Keep `Gate D` in `locked` status unless manual live-trading authorization is documented.
 
-## 15. Revision History
+## 16. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -290,3 +327,4 @@ Runtime path:
 | 1.5.0   | 2026-04-14 | Team   | Added queue execution metadata and runtime config path references for operator workflows |
 | 1.6.0   | 2026-04-14 | Team   | Added Phase 5 connector ingestion and Onyx/OpenHands-lite integration patterns |
 | 1.7.0   | 2026-04-14 | Team   | Added Phase 6 Slack/Linear/GitHub-ready event trigger and autonomous PR governance integrations |
+| 1.8.0   | 2026-04-14 | Team   | Added Phase 7 MT5 trading-track integration and gate lifecycle operation patterns |

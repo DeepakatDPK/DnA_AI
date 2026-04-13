@@ -28,6 +28,16 @@ runtime/events/*
 runtime/events/pr-requests/*
 !runtime/events/pr-requests/.gitkeep
 
+# Trading runtime artifacts
+trading/data/*.csv
+trading/audit/*
+trading/config/KILL_SWITCH
+!trading/data/.gitkeep
+!trading/audit/.gitkeep
+!trading/audit/backtests/
+trading/audit/backtests/*
+!trading/audit/backtests/.gitkeep
+
 # Memory data outputs
 memory/short_term/*
 memory/long_term/*

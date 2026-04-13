@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.10.0`
+- Version: `1.11.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -76,6 +76,15 @@ Phase 6 org automation and governance scripts:
 - `D:\DnA AI\scripts\run-org-automation-cycle.ps1`
 - `D:\DnA AI\scripts\validate-autonomous-pr.ps1`
 - `D:\DnA AI\scripts\new-autonomous-pr-brief.ps1`
+
+Phase 7 trading-track scripts:
+
+- `D:\DnA AI\scripts\import-market-data.ps1`
+- `D:\DnA AI\scripts\run-trading-backtest.ps1`
+- `D:\DnA AI\scripts\run-trading-cycle.ps1`
+- `D:\DnA AI\scripts\run-trading-validation-suite.ps1`
+- `D:\DnA AI\scripts\update-trading-gate.ps1`
+- `D:\DnA AI\scripts\get-trading-status.ps1`
 
 Launchers:
 
@@ -391,7 +400,46 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-autonomous-pr-br
   -ChangedFiles @("documentation/DOC-050-Change-Management.md","scripts/process-event-queue.ps1")
 ```
 
-## 13. Health and Troubleshooting
+## 13. Trading Program Operations (Phase 7)
+
+### 13.1 Generate or import market data
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\import-market-data.ps1" `
+  -GenerateSample `
+  -Points 320
+```
+
+### 13.2 Run backtest and update Gate A
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-backtest.ps1" `
+  -DataFile "D:\DnA AI\trading\data\XAUUSD_market.csv" `
+  -UpdateGate
+```
+
+### 13.3 Run full validation suite (Gates A-C)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-validation-suite.ps1"
+```
+
+### 13.4 Execute single trading cycle
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-cycle.ps1" `
+  -Mode demo `
+  -DataFile "D:\DnA AI\trading\data\XAUUSD_market.csv" `
+  -UpdateGate
+```
+
+### 13.5 View trading status and gates
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-trading-status.ps1" -LastTrades 10
+```
+
+## 14. Health and Troubleshooting
 
 1. Tool not detected:
    - Run `set-agent-env.ps1`, then rerun `find-agent-tools.ps1`.
@@ -402,13 +450,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-autonomous-pr-br
 4. Worktree creation issues:
    - Retry with `-UseNativeGit` in `new-agent-worktree.ps1`.
 
-## 14. Runbook Controls
+## 15. Runbook Controls
 
 1. Do not modify scripts without updating `DOC-030`.
 2. Keep command examples executable as written.
 3. Record major operational changes in `DOC-050`.
 
-## 15. Revision History
+## 16. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -423,3 +471,4 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-autonomous-pr-br
 | 1.8.0   | 2026-04-14 | Team   | Added Phase 4 dashboard context-load visibility and hardened queue execution metadata |
 | 1.9.0   | 2026-04-14 | Team   | Added Phase 5 connector ingestion operations and Onyx/OpenHands-lite execution workflows |
 | 1.10.0  | 2026-04-14 | Team   | Added Phase 6 event-trigger operations and autonomous PR governance workflow |
+| 1.11.0  | 2026-04-14 | Team   | Added Phase 7 trading-track runbook for MT5 adapter flow, backtests, and gate lifecycle |

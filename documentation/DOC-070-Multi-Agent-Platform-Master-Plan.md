@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-070`
-- Version: `1.6.0`
+- Version: `1.7.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -315,7 +315,7 @@ Deliverable:
 
 1. Event-driven multi-agent workflow beyond terminal-only mode.
 
-### P7: Trading Program (Weeks 13-16)
+### P7: Trading Program (Weeks 13-16) - Completed on 2026-04-14
 
 1. Build MT5 adapter and market data ingestion.
 2. Implement signal/risk/execution/audit split.
@@ -368,7 +368,7 @@ When this plan advances, mandatory updates:
 | P4 | Complete | 2026-04-14 | Operator dashboard, mode switching, queue execution, and resume flows delivered |
 | P5 | Complete | 2026-04-14 | Connector ingestion pipeline plus Onyx/OpenHands-lite patterns delivered with controlled local-first scope |
 | P6 | Complete | 2026-04-14 | Event-trigger queue for Slack/Linear/GitHub-ready flows plus autonomous PR governance controls delivered |
-| P7 | Not started | - | Awaiting explicit start approval |
+| P7 | Complete | 2026-04-14 | MT5 adapter abstraction, signal/risk/execution/audit split, and Gate A-C validation workflow delivered |
 
 ## 20. Revision History
 
@@ -381,3 +381,4 @@ When this plan advances, mandatory updates:
 | 1.4.0   | 2026-04-14 | Team   | Marked Phase 4 complete with interactive operator mode, queue controls, and resume support |
 | 1.5.0   | 2026-04-14 | Team   | Marked Phase 5 complete with connector-ready ingestion and lightweight Onyx/OpenHands pattern integration |
 | 1.6.0   | 2026-04-14 | Team   | Marked Phase 6 complete with event triggers and repo-level autonomous PR governance workflows |
+| 1.7.0   | 2026-04-14 | Team   | Marked Phase 7 complete with autonomous XAUUSD trading track controls and gate-based validation flow |
