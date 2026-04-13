@@ -1,0 +1,19 @@
+# Large model artifacts
+Models/**/*.gguf
+Models/**/*.safetensors
+Models/**/*.bin
+Models/**/*.pt
+Models/**/*.pth
+
+# Runtime binaries copied locally
+llama.cpp/bin/
+
+# Logs / temp
+*.log
+*.tmp
+*.temp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

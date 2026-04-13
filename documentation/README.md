@@ -1,0 +1,36 @@
+# Documentation Index (ISO-Style)
+
+## Document Control
+
+- Document Set: `DnA AI Local LLM Documentation`
+- Owner: `Project Team`
+- Effective Date: `2026-04-13`
+- Review Cycle: `Monthly or on any operational change`
+- Status: `Active`
+
+## Controlled Documents
+
+1. `DOC-001-Document-Control.md`  
+   Defines document governance, versioning, and approval flow.
+
+2. `DOC-010-Folder-Structure-Specification.md`  
+   Defines mandatory and optional project folder structure.
+
+3. `DOC-020-Installation-and-Configuration-llama.cpp.md`  
+   Standard installation and configuration procedure for `llama.cpp`.
+
+4. `DOC-030-Operations-Runbook.md`  
+   Daily operation commands for model discovery, chat, and API serving.
+
+5. `DOC-040-Integrations-and-Any-Location-Access.md`  
+   How to connect and run from any working directory and external tools.
+
+6. `DOC-050-Change-Management.md`  
+   Policy for mandatory documentation updates with every change.
+
+7. `..\Models\README.md`  
+   Live model registry for status and capability tracking.
+
+## Rule
+
+No code, scripts, runtime paths, or model-management workflow may be changed without updating the relevant document(s) in this folder.

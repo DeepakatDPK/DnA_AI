@@ -1,0 +1,47 @@
+# DnA AI Local LLM Workspace
+
+This repository is configured for running local LLMs with `llama.cpp` on Windows.
+
+## Project Scope
+
+- Host GGUF models in `Models\`
+- Run local chat and API serving with `llama.cpp`
+- Maintain operational documentation in ISO-style controlled documents
+
+## Quick Links
+
+- Main docs index: `documentation\README.md`
+- Folder structure specification: `documentation\DOC-010-Folder-Structure-Specification.md`
+- llama.cpp installation and configuration: `documentation\DOC-020-Installation-and-Configuration-llama.cpp.md`
+- Operations runbook: `documentation\DOC-030-Operations-Runbook.md`
+- Any-location access and integration: `documentation\DOC-040-Integrations-and-Any-Location-Access.md`
+- Change and documentation policy: `documentation\DOC-050-Change-Management.md`
+
+## Current Runtime Paths
+
+- Project root: `D:\DnA AI`
+- llama.cpp binaries: `D:\DnA AI\llama.cpp\bin`
+- Models root: `D:\DnA AI\Models`
+- Models registry: `D:\DnA AI\Models\README.md`
+- Scripts: `D:\DnA AI\scripts`
+
+## Operational Scripts
+
+- `scripts\find-gguf-model.ps1`
+- `scripts\set-llama-env.ps1`
+- `scripts\run-local-chat.ps1`
+- `scripts\start-local-server.ps1`
+
+## Startup (Fast Path)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-llama-env.ps1"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\find-gguf-model.ps1"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1"
+```
+
+To run server:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-local-server.ps1"
+```

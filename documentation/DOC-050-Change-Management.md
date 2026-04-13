@@ -1,0 +1,77 @@
+# DOC-050: Change Management and Documentation Update Policy
+
+## 1. Identification
+
+- Document ID: `DOC-050`
+- Version: `1.0.0`
+- Effective Date: `2026-04-13`
+- Status: `Approved for Use`
+
+## 2. Purpose
+
+Define mandatory controls to ensure code, scripts, runtime configuration, and documentation remain synchronized.
+
+## 3. Policy Statement
+
+Documentation updates are mandatory for every operational change.
+
+No change is complete until:
+
+1. Relevant docs are updated.
+2. Version and revision history are updated.
+3. Validation evidence is recorded in change notes.
+
+## 4. Change Categories
+
+1. Runtime changes:
+   - llama.cpp version, binaries, backend, path changes
+2. Script changes:
+   - parameters, defaults, behavior, file locations
+3. Model management changes:
+   - model folder names, storage rules, shard handling
+   - inventory updates in `Models\README.md`
+4. Interface changes:
+   - API host/port/auth, aliases, integration contracts
+
+## 5. Mandatory Update Matrix
+
+1. If scripts change:
+   - Update `DOC-030`
+2. If installation/config changes:
+   - Update `DOC-020`
+3. If folder layout changes:
+   - Update `DOC-010`
+4. If model status/capability changes:
+   - Update `Models\README.md`
+5. If integration/access changes:
+   - Update `DOC-040`
+6. Any governance change:
+   - Update `DOC-001` and this document
+
+## 6. Change Workflow (ISO-Style)
+
+1. Plan change
+2. Implement change
+3. Validate command behavior
+4. Update documentation
+5. Review and approve
+6. Record revision history
+
+## 7. Evidence Requirements
+
+Each change record must contain:
+
+- Date and author
+- Modified files list
+- Purpose and impact summary
+- Validation command summary
+
+## 8. Non-Conformance Rule
+
+A change without matching documentation update is non-conformant and must be corrected before closure.
+
+## 9. Revision History
+
+| Version | Date       | Author | Change Summary |
+|---------|------------|--------|----------------|
+| 1.0.0   | 2026-04-13 | Team   | Initial change management policy |
