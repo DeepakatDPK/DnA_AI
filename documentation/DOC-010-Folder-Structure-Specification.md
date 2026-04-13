@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-010`
-- Version: `1.1.0`
+- Version: `1.2.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -50,24 +50,43 @@ D:\DnA AI
 |       `-- *.gguf
 |-- scripts\
 |   |-- find-gguf-model.ps1
+|   |-- find-agent-tools.ps1
+|   |-- list-agent-skills.ps1
 |   |-- open-llama-shell.ps1
 |   |-- run-local-chat.ps1
 |   |-- run-multi-agent-task.ps1
+|   |-- memory-api.ps1
+|   |-- measure-context-efficiency.ps1
 |   |-- set-agent-env.ps1
 |   |-- set-llama-env.ps1
-|   |-- find-agent-tools.ps1
 |   |-- list-agent-worktrees.ps1
 |   |-- new-agent-worktree.ps1
 |   `-- start-local-server.ps1
 |-- agents\
 |   |-- orchestrator\
 |   |   |-- README.md
-|   |   `-- run-task.ps1
+|   |   `-- memory.psm1
+|   |-- skills\
+|   |   |-- skills-index.json
+|   |   |-- deep-interview-ralplan\
+|   |   |   `-- SKILL.md
+|   |   |-- memory-curation\
+|   |   |   `-- SKILL.md
+|   |   |-- parallel-worktree-execution\
+|   |   |   `-- SKILL.md
+|   |   `-- token-budget-optimizer\
+|   |       `-- SKILL.md
 |   `-- roles\
 |       |-- role-contracts.json
 |       |-- planner.md
 |       |-- executor.md
 |       `-- reviewer.md
+|-- memory\
+|   |-- README.md
+|   |-- short_term\
+|   |   `-- .gitkeep
+|   `-- long_term\
+|       `-- .gitkeep
 `-- runtime\
     |-- jobs\
     |   `-- .gitkeep
@@ -83,8 +102,10 @@ D:\DnA AI
 4. `Models\README.md` must maintain status/capability inventory.
 5. `scripts\` must contain operational scripts only.
 6. `agents\` contains orchestrator and role contracts.
-7. `runtime\jobs` and `runtime\logs` are operational output folders.
-8. Root README must always link current document set.
+7. `agents\skills\` contains curated local skill packs and index.
+8. `memory\` contains short-term and long-term memory stores.
+9. `runtime\jobs` and `runtime\logs` are operational output folders.
+10. Root README must always link current document set.
 
 ## 6. Naming Conventions
 
@@ -107,3 +128,4 @@ A project state is considered conformant when:
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-13 | Team   | Initial folder structure specification |
 | 1.1.0   | 2026-04-14 | Team   | Added Phase 1 multi-agent folders, scripts, and runtime directories |
+| 1.2.0   | 2026-04-14 | Team   | Added Phase 2 memory layer, skill packs, and efficiency measurement scripts |

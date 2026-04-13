@@ -10,15 +10,25 @@ param(
 
 $projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $contractsPath = Join-Path $projectRoot "agents\roles\role-contracts.json"
+$skillsRoot = Join-Path $projectRoot "agents\skills"
 $jobsRoot = Join-Path $projectRoot "runtime\jobs"
+$memoryRoot = Join-Path $projectRoot "memory"
+$memoryModulePath = Join-Path $PSScriptRoot "memory.psm1"
 
 if (-not (Test-Path -LiteralPath $contractsPath -PathType Leaf)) {
     Write-Error "Missing role contracts: $contractsPath"
     exit 1
 }
+if (-not (Test-Path -LiteralPath $memoryModulePath -PathType Leaf)) {
+    Write-Error "Missing memory module: $memoryModulePath"
+    exit 1
+}
 if (-not (Test-Path -LiteralPath $jobsRoot -PathType Container)) {
     New-Item -ItemType Directory -Path $jobsRoot -Force | Out-Null
 }
+
+Import-Module $memoryModulePath -Force -DisableNameChecking
+$memoryPaths = Ensure-MemoryStructure -MemoryRoot $memoryRoot
 
 if ([string]::IsNullOrWhiteSpace($JobId)) {
     $JobId = "job-" + (Get-Date -Format "yyyyMMdd-HHmmss")
@@ -31,14 +41,45 @@ if (Test-Path -LiteralPath $jobDir) {
 }
 New-Item -ItemType Directory -Path $jobDir | Out-Null
 
-$contracts = Get-Content -LiteralPath $contractsPath -Raw | ConvertFrom-Json
+function Get-SkillSnippets {
+    param(
+        [string]$BaseSkillsDir,
+        [int]$MaxSkills = 4
+    )
+
+    if (-not (Test-Path -LiteralPath $BaseSkillsDir -PathType Container)) {
+        return ""
+    }
+
+    $skillFiles = Get-ChildItem -Path $BaseSkillsDir -Recurse -File -Filter SKILL.md |
+        Sort-Object FullName |
+        Select-Object -First $MaxSkills
+
+    $snippets = @()
+    foreach ($file in $skillFiles) {
+        $raw = Get-Content -LiteralPath $file.FullName -Raw
+        if ([string]::IsNullOrWhiteSpace($raw)) {
+            continue
+        }
+        $compressed = Compress-TextBlock -Text $raw -MaxLines 8 -MaxChars 400
+        $skillName = Split-Path -Leaf (Split-Path -Parent $file.FullName)
+        $snippets += @"
+Skill: $skillName
+$compressed
+"@
+    }
+
+    return ($snippets -join "`n`n")
+}
 
 function Build-RolePrompt {
     param(
         [string]$RoleId,
         [string]$TaskText,
         [string]$PlannerOutput,
-        [string]$ExecutorOutput
+        [string]$ExecutorOutput,
+        [string]$MemoryContext,
+        [string]$SkillContext
     )
 
     switch ($RoleId) {
@@ -47,6 +88,12 @@ function Build-RolePrompt {
 You are the planner role.
 Task:
 $TaskText
+
+Relevant Memory:
+$MemoryContext
+
+Active Skill Snippets:
+$SkillContext
 
 Output strict sections:
 - Scope
@@ -63,6 +110,12 @@ $TaskText
 
 Planner Output:
 $PlannerOutput
+
+Relevant Memory:
+$MemoryContext
+
+Active Skill Snippets:
+$SkillContext
 
 Output strict sections:
 - Execution Steps
@@ -82,6 +135,9 @@ $PlannerOutput
 
 Executor Output:
 $ExecutorOutput
+
+Relevant Memory:
+$MemoryContext
 
 Output strict sections:
 - Findings
@@ -112,7 +168,7 @@ This is a simulated role response for task:
 $Task
 
 Prompt summary:
-$($PromptText.Substring(0, [Math]::Min($PromptText.Length, 500)))
+$($PromptText.Substring(0, [Math]::Min($PromptText.Length, 520)))
 "@
     }
 
@@ -141,34 +197,140 @@ $($PromptText.Substring(0, [Math]::Min($PromptText.Length, 500)))
 }
 
 $timeline = New-Object System.Collections.Generic.List[object]
+$tokenMetrics = New-Object System.Collections.Generic.List[object]
 
-$plannerPrompt = Build-RolePrompt -RoleId "planner" -TaskText $Task -PlannerOutput "" -ExecutorOutput ""
+$memoryContext = Get-RelevantMemoryContext -EpisodicFile $memoryPaths.EpisodicFile -TaskQuery $Task -TopK 3 -MaxChars 1400
+$skillContext = Get-SkillSnippets -BaseSkillsDir $skillsRoot -MaxSkills 4
+
+$plannerPrompt = Build-RolePrompt -RoleId "planner" -TaskText $Task -PlannerOutput "" -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext
 $plannerOutput = Invoke-Role -RoleId "planner" -PromptText $plannerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
 $plannerPath = Join-Path $jobDir "01-planner.md"
 Set-Content -LiteralPath $plannerPath -Value $plannerOutput -Encoding UTF8
 $timeline.Add([PSCustomObject]@{ role = "planner"; file = $plannerPath; mode = $Mode })
 
-$executorPrompt = Build-RolePrompt -RoleId "executor" -TaskText $Task -PlannerOutput $plannerOutput -ExecutorOutput ""
+$plannerSummary = Compress-TextBlock -Text $plannerOutput -MaxLines 10 -MaxChars 700
+$plannerSummaryPath = Join-Path $jobDir "10-checkpoint-planner-summary.md"
+Set-Content -LiteralPath $plannerSummaryPath -Value $plannerSummary -Encoding UTF8
+
+$plannerPromptNaiveTokens = Get-ApproxTokenCount -Text $plannerOutput
+$plannerPromptCompressedTokens = Get-ApproxTokenCount -Text $plannerSummary
+$plannerReductionPct = if ($plannerPromptNaiveTokens -gt 0) { [Math]::Round((($plannerPromptNaiveTokens - $plannerPromptCompressedTokens) / $plannerPromptNaiveTokens) * 100, 2) } else { 0 }
+$tokenMetrics.Add([PSCustomObject]@{
+    stage = "planner_summary"
+    naive_tokens = $plannerPromptNaiveTokens
+    optimized_tokens = $plannerPromptCompressedTokens
+    reduction_pct = $plannerReductionPct
+})
+
+$executorPrompt = Build-RolePrompt -RoleId "executor" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext
 $executorOutput = Invoke-Role -RoleId "executor" -PromptText $executorPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
 $executorPath = Join-Path $jobDir "02-executor.md"
 Set-Content -LiteralPath $executorPath -Value $executorOutput -Encoding UTF8
 $timeline.Add([PSCustomObject]@{ role = "executor"; file = $executorPath; mode = $Mode })
 
-$reviewerPrompt = Build-RolePrompt -RoleId "reviewer" -TaskText $Task -PlannerOutput $plannerOutput -ExecutorOutput $executorOutput
+$executorSummary = Compress-TextBlock -Text $executorOutput -MaxLines 10 -MaxChars 700
+$executorSummaryPath = Join-Path $jobDir "20-checkpoint-executor-summary.md"
+Set-Content -LiteralPath $executorSummaryPath -Value $executorSummary -Encoding UTF8
+
+$reviewerPrompt = Build-RolePrompt -RoleId "reviewer" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput $executorSummary -MemoryContext $memoryContext -SkillContext $skillContext
 $reviewerOutput = Invoke-Role -RoleId "reviewer" -PromptText $reviewerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
 $reviewerPath = Join-Path $jobDir "03-reviewer.md"
 Set-Content -LiteralPath $reviewerPath -Value $reviewerOutput -Encoding UTF8
 $timeline.Add([PSCustomObject]@{ role = "reviewer"; file = $reviewerPath; mode = $Mode })
+
+$reviewerSummary = Compress-TextBlock -Text $reviewerOutput -MaxLines 10 -MaxChars 700
+$reviewerSummaryPath = Join-Path $jobDir "30-checkpoint-reviewer-summary.md"
+Set-Content -LiteralPath $reviewerSummaryPath -Value $reviewerSummary -Encoding UTF8
+
+$entry = Add-EpisodicMemoryEntry `
+    -EpisodicFile $memoryPaths.EpisodicFile `
+    -Task $Task `
+    -PlannerSummary $plannerSummary `
+    -ExecutorSummary $executorSummary `
+    -ReviewerSummary $reviewerSummary `
+    -JobId $JobId
+Update-RecentContext -RecentFile $memoryPaths.RecentFile -Entry $entry -MaxRecent 8
+
+$rawContextForExecutor = @"
+Task:
+$Task
+
+Planner output:
+$plannerOutput
+"@
+$compressedContextForExecutor = @"
+Task:
+$Task
+
+Planner summary:
+$plannerSummary
+"@
+
+$rawContextForReviewer = @"
+Task:
+$Task
+
+Planner output:
+$plannerOutput
+
+Executor output:
+$executorOutput
+"@
+$compressedContextForReviewer = @"
+Task:
+$Task
+
+Planner summary:
+$plannerSummary
+
+Executor summary:
+$executorSummary
+"@
+
+$executorNaive = Get-ApproxTokenCount -Text $rawContextForExecutor
+$executorOptimized = Get-ApproxTokenCount -Text $compressedContextForExecutor
+$executorReduction = if ($executorNaive -gt 0) { [Math]::Round((($executorNaive - $executorOptimized) / $executorNaive) * 100, 2) } else { 0 }
+$tokenMetrics.Add([PSCustomObject]@{
+    stage = "executor_prompt"
+    naive_tokens = $executorNaive
+    optimized_tokens = $executorOptimized
+    reduction_pct = $executorReduction
+})
+
+$reviewerNaive = Get-ApproxTokenCount -Text $rawContextForReviewer
+$reviewerOptimized = Get-ApproxTokenCount -Text $compressedContextForReviewer
+$reviewerReduction = if ($reviewerNaive -gt 0) { [Math]::Round((($reviewerNaive - $reviewerOptimized) / $reviewerNaive) * 100, 2) } else { 0 }
+$tokenMetrics.Add([PSCustomObject]@{
+    stage = "reviewer_prompt"
+    naive_tokens = $reviewerNaive
+    optimized_tokens = $reviewerOptimized
+    reduction_pct = $reviewerReduction
+})
+
+$naiveTotal = ($tokenMetrics | Measure-Object -Property naive_tokens -Sum).Sum
+$optimizedTotal = ($tokenMetrics | Measure-Object -Property optimized_tokens -Sum).Sum
+$overallReduction = if ($naiveTotal -gt 0) { [Math]::Round((($naiveTotal - $optimizedTotal) / $naiveTotal) * 100, 2) } else { 0 }
+
+$tokenReport = [PSCustomObject]@{
+    naive_total_tokens = $naiveTotal
+    optimized_total_tokens = $optimizedTotal
+    reduction_pct = $overallReduction
+    stages = $tokenMetrics
+}
+$tokenReportPath = Join-Path $jobDir "token-metrics.json"
+$tokenReport | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $tokenReportPath -Encoding UTF8
 
 $summary = [PSCustomObject]@{
     job_id = $JobId
     task = $Task
     mode = $Mode
     created_at = (Get-Date).ToString("s")
+    memory_context_chars = if ($memoryContext) { $memoryContext.Length } else { 0 }
     outputs = $timeline
+    token_metrics = $tokenReport
 }
 $summaryPath = Join-Path $jobDir "summary.json"
-$summary | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $summaryPath -Encoding UTF8
+$summary | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $summaryPath -Encoding UTF8
 
 Write-Host "Multi-agent run complete."
 Write-Host "Job ID:   $JobId"
@@ -177,3 +339,4 @@ Write-Host "Planner:  $plannerPath"
 Write-Host "Executor: $executorPath"
 Write-Host "Reviewer: $reviewerPath"
 Write-Host "Summary:  $summaryPath"
+Write-Host "Token reduction: $overallReduction% (naive: $naiveTotal, optimized: $optimizedTotal)"

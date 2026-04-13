@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-070`
-- Version: `1.1.0`
+- Version: `1.2.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -249,7 +249,7 @@ Completion evidence:
 2. `agents\orchestrator\run-task.ps1` plus role contracts added and validated in simulated mode.
 3. `scripts\new-agent-worktree.ps1` and `scripts\list-agent-worktrees.ps1` validated with both native git and worktrunk path.
 
-### P2: Memory and Skills (Weeks 3-4)
+### P2: Memory and Skills (Weeks 3-4) - Completed on 2026-04-14
 
 1. Implement memory stores and retrieval APIs.
 2. Integrate selected skills from reference libraries.
@@ -258,6 +258,14 @@ Completion evidence:
 Deliverable:
 
 1. Persistent memory with measurable token reduction.
+
+Completion evidence:
+
+1. Memory module implemented: `agents\orchestrator\memory.psm1`.
+2. Memory APIs implemented: `scripts\memory-api.ps1` with `add/search/recent/stats`.
+3. Skill packs integrated in `agents\skills\` with catalog in `skills-index.json`.
+4. Orchestrator now writes summary checkpoints and `token-metrics.json`.
+5. Validation run produced `52.81%` context/token reduction on measured job.
 
 ### P3: Tool Router and Browser Agent (Weeks 5-6)
 
@@ -345,7 +353,7 @@ When this plan advances, mandatory updates:
 |------|--------|------|------|
 | P0 | Complete | 2026-04-13 | Local llama.cpp baseline and controls in place |
 | P1 | Complete | 2026-04-14 | Foundation build delivered and validated |
-| P2 | Not started | - | Awaiting explicit start approval |
+| P2 | Complete | 2026-04-14 | Memory layer, skills integration, and token reduction metrics delivered |
 | P3 | Not started | - | Awaiting explicit start approval |
 | P4 | Not started | - | Awaiting explicit start approval |
 | P5 | Not started | - | Awaiting explicit start approval |
@@ -358,3 +366,4 @@ When this plan advances, mandatory updates:
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-14 | Team   | Initial detailed master plan based on full 30-repo reference review |
 | 1.1.0   | 2026-04-14 | Team   | Marked Phase 1 complete and added phase status snapshot |
+| 1.2.0   | 2026-04-14 | Team   | Marked Phase 2 complete with memory, skills, and token-efficiency evidence |

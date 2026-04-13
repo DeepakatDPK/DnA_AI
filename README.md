@@ -41,6 +41,9 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\run-multi-agent-task.ps1`
 - `scripts\new-agent-worktree.ps1`
 - `scripts\list-agent-worktrees.ps1`
+- `scripts\memory-api.ps1`
+- `scripts\list-agent-skills.ps1`
+- `scripts\measure-context-efficiency.ps1`
 - `Open-llama.cpp-Terminal.cmd`
 - `Open llama.cpp Terminal.lnk` (double-click launcher)
 
@@ -99,4 +102,25 @@ Create isolated agent worktree:
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-agent-worktree.ps1" `
   -TaskName "implement-feature-x" `
   -AgentName "executor"
+```
+
+## Memory and Skills (Phase 2)
+
+Memory stats and search:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Action stats
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Action search -Query "phase planning"
+```
+
+List active local skills:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-skills.ps1"
+```
+
+Measure token/context efficiency:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\measure-context-efficiency.ps1" -RecentJobs 5
 ```

@@ -1,10 +1,16 @@
 # Multi-Agent Orchestrator (Phase 1)
 
-This folder contains the Phase 1 local orchestrator skeleton for three roles:
+This folder contains the local orchestrator for three core roles:
 
 1. planner
 2. executor
 3. reviewer
+
+Phase 2 additions:
+
+1. Memory retrieval from `memory\long_term\episodic-memory.jsonl`
+2. Summary checkpoints for planner/executor/reviewer
+3. Token metrics per run (`token-metrics.json`)
 
 Run from project root:
 
@@ -27,3 +33,8 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-multi-agent-task
 Outputs are saved under:
 
 - `D:\DnA AI\runtime\jobs\<job-id>\`
+
+Memory is updated after each run:
+
+- `D:\DnA AI\memory\long_term\episodic-memory.jsonl`
+- `D:\DnA AI\memory\short_term\recent-context.json`

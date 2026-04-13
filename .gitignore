@@ -19,6 +19,13 @@ runtime/logs/*
 !runtime/jobs/.gitkeep
 !runtime/logs/.gitkeep
 
+# Memory data outputs
+memory/short_term/*
+memory/long_term/*
+!memory/short_term/.gitkeep
+!memory/long_term/.gitkeep
+!memory/README.md
+
 # Local analysis artifacts
 repo_*.csv
 repo_*.json

@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.1.0`
+- Version: `1.2.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -98,16 +98,43 @@ List active worktrees:
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees.ps1"
 ```
 
-## 8. Security and Access Notes
+## 8. Memory Integration Pattern (Phase 2)
+
+Memory API style operations:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Action stats
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Action search -Query "orchestrator"
+```
+
+Memory paths:
+
+1. `D:\DnA AI\memory\long_term\episodic-memory.jsonl`
+2. `D:\DnA AI\memory\short_term\recent-context.json`
+
+## 9. Skill Integration Pattern (Phase 2)
+
+Skill catalog:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-skills.ps1"
+```
+
+Orchestrator role prompts automatically include active skill snippets from:
+
+- `D:\DnA AI\agents\skills\`
+
+## 10. Security and Access Notes
 
 1. Keep server host `127.0.0.1` for local-only access unless explicitly required.
 2. If exposing beyond localhost, enforce API key and network controls.
 3. Keep autonomous tooling behind allowlists and policy checks.
 4. Do not persist secrets in plain-text project files.
 
-## 9. Revision History
+## 11. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-13 | Team   | Initial integration and any-location guide |
 | 1.1.0   | 2026-04-14 | Team   | Added agent-tool environment setup, detection, orchestrator, and worktree integration patterns |
+| 1.2.0   | 2026-04-14 | Team   | Added memory API and skill integration patterns for Phase 2 |

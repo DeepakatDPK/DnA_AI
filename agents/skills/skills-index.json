@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0.0",
+  "skills": [
+    {
+      "id": "deep-interview-ralplan",
+      "name": "Deep Interview and Plan-First Execution",
+      "source_inspiration": [
+        "oh-my-codex",
+        "learn-claude-code"
+      ],
+      "use_for": [
+        "scope clarification",
+        "plan approval before execution"
+      ]
+    },
+    {
+      "id": "memory-curation",
+      "name": "Memory Curation and Compression",
+      "source_inspiration": [
+        "claude-mem"
+      ],
+      "use_for": [
+        "episodic memory write",
+        "relevance-based memory retrieval",
+        "context compression"
+      ]
+    },
+    {
+      "id": "parallel-worktree-execution",
+      "name": "Parallel Worktree Execution",
+      "source_inspiration": [
+        "worktrunk",
+        "claude-squad"
+      ],
+      "use_for": [
+        "parallel task isolation",
+        "safe branch/worktree handling"
+      ]
+    },
+    {
+      "id": "token-budget-optimizer",
+      "name": "Token Budget Optimizer",
+      "source_inspiration": [
+        "everything-claude-code",
+        "learn-claude-code"
+      ],
+      "use_for": [
+        "summary checkpoints",
+        "prompt budget enforcement",
+        "context window reduction"
+      ]
+    }
+  ]
+}

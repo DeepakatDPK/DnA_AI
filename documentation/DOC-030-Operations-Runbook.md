@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.4.0`
+- Version: `1.5.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -35,6 +35,12 @@ Phase 1 agent scripts:
 - `D:\DnA AI\scripts\run-multi-agent-task.ps1`
 - `D:\DnA AI\scripts\new-agent-worktree.ps1`
 - `D:\DnA AI\scripts\list-agent-worktrees.ps1`
+
+Phase 2 memory and skills scripts:
+
+- `D:\DnA AI\scripts\memory-api.ps1`
+- `D:\DnA AI\scripts\list-agent-skills.ps1`
+- `D:\DnA AI\scripts\measure-context-efficiency.ps1`
 
 Launchers:
 
@@ -116,7 +122,35 @@ Job outputs are stored in:
 
 - `D:\DnA AI\runtime\jobs\<job-id>\`
 
-## 7. Worktree Workflow for Parallel Agents
+## 7. Memory and Skills Operations (Phase 2)
+
+### 7.1 View registered skills
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-skills.ps1"
+```
+
+### 7.2 Memory status
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Action stats
+```
+
+### 7.3 Search memory by query
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" `
+  -Action search `
+  -Query "worktree isolation and review flow"
+```
+
+### 7.4 Measure context/token efficiency
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\measure-context-efficiency.ps1" -RecentJobs 5
+```
+
+## 8. Worktree Workflow for Parallel Agents
 
 ### 7.1 Create isolated worktree
 
@@ -132,7 +166,7 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-agent-worktree.p
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees.ps1"
 ```
 
-## 8. Health and Troubleshooting
+## 9. Health and Troubleshooting
 
 1. Tool not detected:
    - Run `set-agent-env.ps1`, then rerun `find-agent-tools.ps1`.
@@ -143,13 +177,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees
 4. Worktree creation issues:
    - Retry with `-UseNativeGit` in `new-agent-worktree.ps1`.
 
-## 9. Runbook Controls
+## 10. Runbook Controls
 
 1. Do not modify scripts without updating `DOC-030`.
 2. Keep command examples executable as written.
 3. Record major operational changes in `DOC-050`.
 
-## 10. Revision History
+## 11. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -158,3 +192,4 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees
 | 1.2.0   | 2026-04-13 | Team   | Set NVIDIA-max as default profile and added explicit mode examples |
 | 1.3.0   | 2026-04-13 | Team   | Reset default profile to dynamic-max while keeping nvidia-max as optional |
 | 1.4.0   | 2026-04-14 | Team   | Added Phase 1 agent toolchain, orchestrator execution, and worktree workflow |
+| 1.5.0   | 2026-04-14 | Team   | Added Phase 2 memory operations, skills listing, and token-efficiency measurement |
