@@ -47,6 +47,12 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\invoke-tool-router.ps1`
 - `scripts\run-browser-agent.ps1`
 - `scripts\view-tool-log.ps1`
+- `scripts\set-operator-mode.ps1`
+- `scripts\get-operator-status.ps1`
+- `scripts\submit-operator-task.ps1`
+- `scripts\process-operator-queue.ps1`
+- `scripts\resume-multi-agent-task.ps1`
+- `scripts\run-operator-console.ps1`
 - `Open-llama.cpp-Terminal.cmd`
 - `Open llama.cpp Terminal.lnk` (double-click launcher)
 
@@ -150,4 +156,37 @@ View tool call logs:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\view-tool-log.ps1" -Last 20
+```
+
+## Operator Mode (Phase 4)
+
+Set mode:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-operator-mode.ps1" -Mode interactive
+```
+
+Dashboard:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-operator-status.ps1"
+```
+
+The dashboard shows job counts, token reduction, context-load metrics, and recent tool calls.
+
+Queue and process tasks (scheduled mode):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\submit-operator-task.ps1" `
+  -Task "Create architecture review" `
+  -ExecutionMode simulate `
+  -ApiBaseUrl "http://127.0.0.1:8080/v1" `
+  -ModelAlias "local-llm"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\process-operator-queue.ps1" -MaxTasks 3
+```
+
+Resume interrupted job:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\resume-multi-agent-task.ps1" -JobId "job-YYYYMMDD-HHMMSS"
 ```

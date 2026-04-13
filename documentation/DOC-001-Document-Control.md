@@ -4,7 +4,7 @@
 
 - Document ID: `DOC-001`
 - Title: `Document Control`
-- Version: `1.0.0`
+- Version: `1.1.0`
 - Owner: `DnA AI Project Team`
 - Effective Date: `2026-04-13`
 - Classification: `Internal`
@@ -70,3 +70,4 @@ Every operational change must include:
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-13 | Team   | Initial controlled documentation baseline |
+| 1.1.0   | 2026-04-14 | Team   | Added phase-driven update governance alignment for multi-agent platform expansion |

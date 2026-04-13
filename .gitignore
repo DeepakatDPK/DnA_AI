@@ -16,8 +16,10 @@ llama.cpp/bin/
 # Runtime outputs
 runtime/jobs/*
 runtime/logs/*
+runtime/config/*
 !runtime/jobs/.gitkeep
 !runtime/logs/.gitkeep
+!runtime/config/.gitkeep
 
 # Memory data outputs
 memory/short_term/*

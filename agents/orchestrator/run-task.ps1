@@ -5,7 +5,8 @@ param(
     [string]$Mode = "simulate",
     [string]$ApiBaseUrl = "http://127.0.0.1:8080/v1",
     [string]$ModelAlias = "local-llm",
-    [string]$JobId = ""
+    [string]$JobId = "",
+    [switch]$Resume
 )
 
 $projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -40,11 +41,24 @@ if ([string]::IsNullOrWhiteSpace($JobId)) {
 }
 
 $jobDir = Join-Path $jobsRoot $JobId
-if (Test-Path -LiteralPath $jobDir) {
-    Write-Error "Job directory already exists: $jobDir"
+$jobExists = Test-Path -LiteralPath $jobDir -PathType Container
+if ($jobExists -and -not $Resume) {
+    Write-Error "Job directory already exists: $jobDir (use -Resume to continue)"
     exit 1
 }
-New-Item -ItemType Directory -Path $jobDir | Out-Null
+if (-not $jobExists) {
+    New-Item -ItemType Directory -Path $jobDir | Out-Null
+
+    $requestPath = Join-Path $jobDir "job-request.json"
+    [PSCustomObject]@{
+        job_id = $JobId
+        task = $Task
+        mode = $Mode
+        api_base_url = $ApiBaseUrl
+        model_alias = $ModelAlias
+        created_at = (Get-Date).ToString("s")
+    } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $requestPath -Encoding UTF8
+}
 
 function Get-SkillSnippets {
     param(
@@ -266,15 +280,28 @@ $memoryContext = Get-RelevantMemoryContext -EpisodicFile $memoryPaths.EpisodicFi
 $skillContext = Get-SkillSnippets -BaseSkillsDir $skillsRoot -MaxSkills 4
 $toolContext = Get-ToolObservations -TaskText $Task -TaskIdentifier $JobId
 
-$plannerPrompt = Build-RolePrompt -RoleId "planner" -TaskText $Task -PlannerOutput "" -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
-$plannerOutput = Invoke-Role -RoleId "planner" -PromptText $plannerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
 $plannerPath = Join-Path $jobDir "01-planner.md"
-Set-Content -LiteralPath $plannerPath -Value $plannerOutput -Encoding UTF8
-$timeline.Add([PSCustomObject]@{ role = "planner"; file = $plannerPath; mode = $Mode })
-
-$plannerSummary = Compress-TextBlock -Text $plannerOutput -MaxLines 10 -MaxChars 700
 $plannerSummaryPath = Join-Path $jobDir "10-checkpoint-planner-summary.md"
-Set-Content -LiteralPath $plannerSummaryPath -Value $plannerSummary -Encoding UTF8
+$plannerOutput = ""
+$plannerSummary = ""
+
+if ($Resume -and (Test-Path -LiteralPath $plannerPath -PathType Leaf)) {
+    $plannerOutput = Get-Content -LiteralPath $plannerPath -Raw
+    if (Test-Path -LiteralPath $plannerSummaryPath -PathType Leaf) {
+        $plannerSummary = Get-Content -LiteralPath $plannerSummaryPath -Raw
+    } else {
+        $plannerSummary = Compress-TextBlock -Text $plannerOutput -MaxLines 10 -MaxChars 700
+        Set-Content -LiteralPath $plannerSummaryPath -Value $plannerSummary -Encoding UTF8
+    }
+    $timeline.Add([PSCustomObject]@{ role = "planner"; file = $plannerPath; mode = $Mode; resumed = $true })
+} else {
+    $plannerPrompt = Build-RolePrompt -RoleId "planner" -TaskText $Task -PlannerOutput "" -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
+    $plannerOutput = Invoke-Role -RoleId "planner" -PromptText $plannerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
+    Set-Content -LiteralPath $plannerPath -Value $plannerOutput -Encoding UTF8
+    $plannerSummary = Compress-TextBlock -Text $plannerOutput -MaxLines 10 -MaxChars 700
+    Set-Content -LiteralPath $plannerSummaryPath -Value $plannerSummary -Encoding UTF8
+    $timeline.Add([PSCustomObject]@{ role = "planner"; file = $plannerPath; mode = $Mode; resumed = $false })
+}
 
 $plannerPromptNaiveTokens = Get-ApproxTokenCount -Text $plannerOutput
 $plannerPromptCompressedTokens = Get-ApproxTokenCount -Text $plannerSummary
@@ -286,34 +313,64 @@ $tokenMetrics.Add([PSCustomObject]@{
     reduction_pct = $plannerReductionPct
 })
 
-$executorPrompt = Build-RolePrompt -RoleId "executor" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
-$executorOutput = Invoke-Role -RoleId "executor" -PromptText $executorPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
 $executorPath = Join-Path $jobDir "02-executor.md"
-Set-Content -LiteralPath $executorPath -Value $executorOutput -Encoding UTF8
-$timeline.Add([PSCustomObject]@{ role = "executor"; file = $executorPath; mode = $Mode })
-
-$executorSummary = Compress-TextBlock -Text $executorOutput -MaxLines 10 -MaxChars 700
 $executorSummaryPath = Join-Path $jobDir "20-checkpoint-executor-summary.md"
-Set-Content -LiteralPath $executorSummaryPath -Value $executorSummary -Encoding UTF8
+$executorOutput = ""
+$executorSummary = ""
 
-$reviewerPrompt = Build-RolePrompt -RoleId "reviewer" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput $executorSummary -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
-$reviewerOutput = Invoke-Role -RoleId "reviewer" -PromptText $reviewerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
+if ($Resume -and (Test-Path -LiteralPath $executorPath -PathType Leaf)) {
+    $executorOutput = Get-Content -LiteralPath $executorPath -Raw
+    if (Test-Path -LiteralPath $executorSummaryPath -PathType Leaf) {
+        $executorSummary = Get-Content -LiteralPath $executorSummaryPath -Raw
+    } else {
+        $executorSummary = Compress-TextBlock -Text $executorOutput -MaxLines 10 -MaxChars 700
+        Set-Content -LiteralPath $executorSummaryPath -Value $executorSummary -Encoding UTF8
+    }
+    $timeline.Add([PSCustomObject]@{ role = "executor"; file = $executorPath; mode = $Mode; resumed = $true })
+} else {
+    $executorPrompt = Build-RolePrompt -RoleId "executor" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
+    $executorOutput = Invoke-Role -RoleId "executor" -PromptText $executorPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
+    Set-Content -LiteralPath $executorPath -Value $executorOutput -Encoding UTF8
+    $executorSummary = Compress-TextBlock -Text $executorOutput -MaxLines 10 -MaxChars 700
+    Set-Content -LiteralPath $executorSummaryPath -Value $executorSummary -Encoding UTF8
+    $timeline.Add([PSCustomObject]@{ role = "executor"; file = $executorPath; mode = $Mode; resumed = $false })
+}
+
 $reviewerPath = Join-Path $jobDir "03-reviewer.md"
-Set-Content -LiteralPath $reviewerPath -Value $reviewerOutput -Encoding UTF8
-$timeline.Add([PSCustomObject]@{ role = "reviewer"; file = $reviewerPath; mode = $Mode })
-
-$reviewerSummary = Compress-TextBlock -Text $reviewerOutput -MaxLines 10 -MaxChars 700
 $reviewerSummaryPath = Join-Path $jobDir "30-checkpoint-reviewer-summary.md"
-Set-Content -LiteralPath $reviewerSummaryPath -Value $reviewerSummary -Encoding UTF8
+$reviewerOutput = ""
+$reviewerSummary = ""
 
-$entry = Add-EpisodicMemoryEntry `
-    -EpisodicFile $memoryPaths.EpisodicFile `
-    -Task $Task `
-    -PlannerSummary $plannerSummary `
-    -ExecutorSummary $executorSummary `
-    -ReviewerSummary $reviewerSummary `
-    -JobId $JobId
-Update-RecentContext -RecentFile $memoryPaths.RecentFile -Entry $entry -MaxRecent 8
+if ($Resume -and (Test-Path -LiteralPath $reviewerPath -PathType Leaf)) {
+    $reviewerOutput = Get-Content -LiteralPath $reviewerPath -Raw
+    if (Test-Path -LiteralPath $reviewerSummaryPath -PathType Leaf) {
+        $reviewerSummary = Get-Content -LiteralPath $reviewerSummaryPath -Raw
+    } else {
+        $reviewerSummary = Compress-TextBlock -Text $reviewerOutput -MaxLines 10 -MaxChars 700
+        Set-Content -LiteralPath $reviewerSummaryPath -Value $reviewerSummary -Encoding UTF8
+    }
+    $timeline.Add([PSCustomObject]@{ role = "reviewer"; file = $reviewerPath; mode = $Mode; resumed = $true })
+} else {
+    $reviewerPrompt = Build-RolePrompt -RoleId "reviewer" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput $executorSummary -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
+    $reviewerOutput = Invoke-Role -RoleId "reviewer" -PromptText $reviewerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
+    Set-Content -LiteralPath $reviewerPath -Value $reviewerOutput -Encoding UTF8
+    $reviewerSummary = Compress-TextBlock -Text $reviewerOutput -MaxLines 10 -MaxChars 700
+    Set-Content -LiteralPath $reviewerSummaryPath -Value $reviewerSummary -Encoding UTF8
+    $timeline.Add([PSCustomObject]@{ role = "reviewer"; file = $reviewerPath; mode = $Mode; resumed = $false })
+}
+
+$existingEntries = Get-MemoryEntries -EpisodicFile $memoryPaths.EpisodicFile
+$existingForJob = @($existingEntries | Where-Object { $_.job_id -eq $JobId })
+if ($existingForJob.Count -eq 0) {
+    $entry = Add-EpisodicMemoryEntry `
+        -EpisodicFile $memoryPaths.EpisodicFile `
+        -Task $Task `
+        -PlannerSummary $plannerSummary `
+        -ExecutorSummary $executorSummary `
+        -ReviewerSummary $reviewerSummary `
+        -JobId $JobId
+    Update-RecentContext -RecentFile $memoryPaths.RecentFile -Entry $entry -MaxRecent 8
+}
 
 $rawContextForExecutor = @"
 Task:
@@ -388,6 +445,7 @@ $summary = [PSCustomObject]@{
     job_id = $JobId
     task = $Task
     mode = $Mode
+    resumed = [bool]$Resume
     created_at = (Get-Date).ToString("s")
     memory_context_chars = if ($memoryContext) { $memoryContext.Length } else { 0 }
     tool_context_chars = if ($toolContext) { $toolContext.Length } else { 0 }

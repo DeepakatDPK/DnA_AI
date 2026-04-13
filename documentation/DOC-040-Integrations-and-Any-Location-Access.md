@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.3.0`
+- Version: `1.5.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -147,14 +147,44 @@ Tool logs:
 1. `D:\DnA AI\runtime\logs\tool-calls.jsonl`
 2. `D:\DnA AI\runtime\logs\tool-budget.json`
 
-## 11. Security and Access Notes
+## 11. Operator Mode and Queue Integration Pattern (Phase 4)
+
+Set operating mode:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-operator-mode.ps1" -Mode scheduled
+```
+
+Queue and process tasks:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\submit-operator-task.ps1" `
+  -Task "Analyse retrieval quality" `
+  -ExecutionMode simulate `
+  -ApiBaseUrl "http://127.0.0.1:8080/v1" `
+  -ModelAlias "local-llm"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\process-operator-queue.ps1" -MaxTasks 3
+```
+
+Resume interrupted job:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\resume-multi-agent-task.ps1" -JobId "job-YYYYMMDD-HHMMSS"
+```
+
+Queue state paths:
+
+1. `D:\DnA AI\runtime\config\operator-mode.json`
+2. `D:\DnA AI\runtime\config\operator-queue.json`
+
+## 12. Security and Access Notes
 
 1. Keep server host `127.0.0.1` for local-only access unless explicitly required.
 2. If exposing beyond localhost, enforce API key and network controls.
 3. Keep autonomous tooling behind allowlists and policy checks.
 4. Do not persist secrets in plain-text project files.
 
-## 12. Revision History
+## 13. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -162,3 +192,5 @@ Tool logs:
 | 1.1.0   | 2026-04-14 | Team   | Added agent-tool environment setup, detection, orchestrator, and worktree integration patterns |
 | 1.2.0   | 2026-04-14 | Team   | Added memory API and skill integration patterns for Phase 2 |
 | 1.3.0   | 2026-04-14 | Team   | Added Phase 3 policy-based tool router and browser integration patterns |
+| 1.4.0   | 2026-04-14 | Team   | Added Phase 4 operator mode, queue processing, and resume integration patterns |
+| 1.5.0   | 2026-04-14 | Team   | Added queue execution metadata and runtime config path references for operator workflows |

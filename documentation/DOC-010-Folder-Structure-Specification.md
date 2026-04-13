@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-010`
-- Version: `1.3.0`
+- Version: `1.5.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -58,6 +58,12 @@ D:\DnA AI
 |   |-- invoke-tool-router.ps1
 |   |-- run-browser-agent.ps1
 |   |-- view-tool-log.ps1
+|   |-- set-operator-mode.ps1
+|   |-- get-operator-status.ps1
+|   |-- resume-multi-agent-task.ps1
+|   |-- submit-operator-task.ps1
+|   |-- process-operator-queue.ps1
+|   |-- run-operator-console.ps1
 |   |-- memory-api.ps1
 |   |-- measure-context-efficiency.ps1
 |   |-- set-agent-env.ps1
@@ -97,6 +103,10 @@ D:\DnA AI
 |   `-- browser\
 |       `-- browser-worker.ps1
 `-- runtime\
+    |-- config\
+    |   |-- .gitkeep
+    |   |-- operator-mode.json (generated at runtime)
+    |   `-- operator-queue.json (generated at runtime)
     |-- jobs\
     |   `-- .gitkeep
     `-- logs\
@@ -115,7 +125,10 @@ D:\DnA AI
 8. `memory\` contains short-term and long-term memory stores.
 9. `runtime\jobs` and `runtime\logs` are operational output folders.
 10. `tools\registry` is the source of truth for tool policy and categories.
-11. Root README must always link current document set.
+11. `runtime\config\operator-mode.json` defines current operator mode.
+12. `runtime\config\operator-queue.json` stores scheduled queue items.
+13. Runtime-generated `runtime\config\*.json` files are not source-controlled.
+14. Root README must always link current document set.
 
 ## 6. Naming Conventions
 
@@ -140,3 +153,5 @@ A project state is considered conformant when:
 | 1.1.0   | 2026-04-14 | Team   | Added Phase 1 multi-agent folders, scripts, and runtime directories |
 | 1.2.0   | 2026-04-14 | Team   | Added Phase 2 memory layer, skill packs, and efficiency measurement scripts |
 | 1.3.0   | 2026-04-14 | Team   | Added Phase 3 tooling layer, browser worker, and router scripts |
+| 1.4.0   | 2026-04-14 | Team   | Added Phase 4 operator mode, queue, and recovery/resume scripts |
+| 1.5.0   | 2026-04-14 | Team   | Marked runtime config JSON artifacts as generated outputs and clarified source-control boundaries |

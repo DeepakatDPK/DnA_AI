@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.6.0`
+- Version: `1.8.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -47,6 +47,15 @@ Phase 3 tooling and browser scripts:
 - `D:\DnA AI\scripts\invoke-tool-router.ps1`
 - `D:\DnA AI\scripts\run-browser-agent.ps1`
 - `D:\DnA AI\scripts\view-tool-log.ps1`
+
+Phase 4 operator mode and recovery scripts:
+
+- `D:\DnA AI\scripts\set-operator-mode.ps1`
+- `D:\DnA AI\scripts\get-operator-status.ps1`
+- `D:\DnA AI\scripts\resume-multi-agent-task.ps1`
+- `D:\DnA AI\scripts\submit-operator-task.ps1`
+- `D:\DnA AI\scripts\process-operator-queue.ps1`
+- `D:\DnA AI\scripts\run-operator-console.ps1`
 
 Launchers:
 
@@ -196,7 +205,63 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-agent-worktree.p
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees.ps1"
 ```
 
-## 10. Health and Troubleshooting
+## 10. Operator Mode and Recovery (Phase 4)
+
+### 10.1 Set operator mode
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-operator-mode.ps1" -Mode interactive
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-operator-mode.ps1" -Mode supervised
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-operator-mode.ps1" -Mode scheduled
+```
+
+### 10.2 Open status dashboard
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-operator-status.ps1"
+```
+
+Dashboard includes:
+
+1. Active/completed job counts
+2. Recent token reduction
+3. Recent context load (`memory_context_chars`, `tool_context_chars`)
+4. Recent tool calls
+
+Watch mode:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-operator-status.ps1" -Watch
+```
+
+### 10.3 Queue tasks (scheduled mode)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\submit-operator-task.ps1" `
+  -Task "Create release checklist" `
+  -ExecutionMode simulate `
+  -ApiBaseUrl "http://127.0.0.1:8080/v1" `
+  -ModelAlias "local-llm"
+```
+
+### 10.4 Process queue
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\process-operator-queue.ps1" -MaxTasks 3
+```
+
+Note:
+
+1. Queue items are converted to deterministic job IDs (`job-<queue_id>`).
+2. Queue state is saved before and after each execution for better crash recovery.
+
+### 10.5 Resume interrupted job
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\resume-multi-agent-task.ps1" -JobId "job-YYYYMMDD-HHMMSS"
+```
+
+## 11. Health and Troubleshooting
 
 1. Tool not detected:
    - Run `set-agent-env.ps1`, then rerun `find-agent-tools.ps1`.
@@ -207,13 +272,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees
 4. Worktree creation issues:
    - Retry with `-UseNativeGit` in `new-agent-worktree.ps1`.
 
-## 11. Runbook Controls
+## 12. Runbook Controls
 
 1. Do not modify scripts without updating `DOC-030`.
 2. Keep command examples executable as written.
 3. Record major operational changes in `DOC-050`.
 
-## 12. Revision History
+## 13. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -224,3 +289,5 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees
 | 1.4.0   | 2026-04-14 | Team   | Added Phase 1 agent toolchain, orchestrator execution, and worktree workflow |
 | 1.5.0   | 2026-04-14 | Team   | Added Phase 2 memory operations, skills listing, and token-efficiency measurement |
 | 1.6.0   | 2026-04-14 | Team   | Added Phase 3 tool router, browser agent, and tool-log operations |
+| 1.7.0   | 2026-04-14 | Team   | Added Phase 4 operator modes, dashboard, queue processing, and resume flow |
+| 1.8.0   | 2026-04-14 | Team   | Added Phase 4 dashboard context-load visibility and hardened queue execution metadata |

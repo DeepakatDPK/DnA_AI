@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-070`
-- Version: `1.3.0`
+- Version: `1.4.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -287,7 +287,7 @@ Completion evidence:
    - `runtime\logs\tool-budget.json`
 5. Orchestrator automatically calls browser tools and injects tool observations into prompts.
 
-### P4: Interactive AI Operator Mode (Weeks 7-8)
+### P4: Interactive AI Operator Mode (Weeks 7-8) - Completed on 2026-04-14
 
 1. Add operator dashboard/HUD for active jobs and context load.
 2. Add mode switching: interactive, supervised autonomous, scheduled.
@@ -365,7 +365,7 @@ When this plan advances, mandatory updates:
 | P1 | Complete | 2026-04-14 | Foundation build delivered and validated |
 | P2 | Complete | 2026-04-14 | Memory layer, skills integration, and token reduction metrics delivered |
 | P3 | Complete | 2026-04-14 | Policy-based tool router, browser worker, and tool auditing delivered |
-| P4 | Not started | - | Awaiting explicit start approval |
+| P4 | Complete | 2026-04-14 | Operator dashboard, mode switching, queue execution, and resume flows delivered |
 | P5 | Not started | - | Awaiting explicit start approval |
 | P6 | Not started | - | Awaiting explicit start approval |
 | P7 | Not started | - | Awaiting explicit start approval |
@@ -378,3 +378,4 @@ When this plan advances, mandatory updates:
 | 1.1.0   | 2026-04-14 | Team   | Marked Phase 1 complete and added phase status snapshot |
 | 1.2.0   | 2026-04-14 | Team   | Marked Phase 2 complete with memory, skills, and token-efficiency evidence |
 | 1.3.0   | 2026-04-14 | Team   | Marked Phase 3 complete with tool routing, browser integration, and audit logs |
+| 1.4.0   | 2026-04-14 | Team   | Marked Phase 4 complete with interactive operator mode, queue controls, and resume support |

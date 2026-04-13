@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-050`
-- Version: `1.0.0`
+- Version: `1.1.0`
 - Effective Date: `2026-04-13`
 - Status: `Approved for Use`
 
@@ -75,3 +75,4 @@ A change without matching documentation update is non-conformant and must be cor
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-13 | Team   | Initial change management policy |
+| 1.1.0   | 2026-04-14 | Team   | Added governance trace for phased multi-agent delivery, including operator mode controls and queue/recovery workflows |
