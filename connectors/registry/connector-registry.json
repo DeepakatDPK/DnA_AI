@@ -1,0 +1,40 @@
+﻿{
+    "connectors":  [
+                       {
+                           "name":  "documentation-files",
+                           "type":  "filesystem",
+                           "source":  "D:\\DnA AI\\documentation",
+                           "enabled":  true,
+                           "tags":  [
+                                        "docs",
+                                        "local"
+                                    ],
+                           "notes":  "Default local documentation connector for ingestion and retrieval context.",
+                           "created_at":  "2026-04-14T00:00:00"
+                       },
+                       {
+                           "name":  "models-readme",
+                           "type":  "filesystem",
+                           "source":  "D:\\DnA AI\\Models\\README.md",
+                           "enabled":  true,
+                           "tags":  [
+                                        "models",
+                                        "inventory"
+                                    ],
+                           "notes":  "Model inventory connector",
+                           "created_at":  "2026-04-14T01:30:45"
+                       },
+                       {
+                           "name":  "web-reference-feed",
+                           "type":  "url-feed",
+                           "source":  "https://example.com",
+                           "enabled":  false,
+                           "tags":  [
+                                        "web",
+                                        "external"
+                                    ],
+                           "notes":  "Template connector. Enable and replace source URL before use.",
+                           "created_at":  "2026-04-14T00:00:00"
+                       }
+                   ]
+}

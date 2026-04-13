@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-070`
-- Version: `1.4.0`
+- Version: `1.5.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -297,7 +297,7 @@ Deliverable:
 
 1. Interactive AI control surface for daily operations.
 
-### P5: Platform Expansion (Weeks 9-10)
+### P5: Platform Expansion (Weeks 9-10) - Completed on 2026-04-14
 
 1. Pilot `Onyx`/`OpenHands` patterns where justified.
 2. Add connector-ready ingestion path for future enterprise integrations.
@@ -366,7 +366,7 @@ When this plan advances, mandatory updates:
 | P2 | Complete | 2026-04-14 | Memory layer, skills integration, and token reduction metrics delivered |
 | P3 | Complete | 2026-04-14 | Policy-based tool router, browser worker, and tool auditing delivered |
 | P4 | Complete | 2026-04-14 | Operator dashboard, mode switching, queue execution, and resume flows delivered |
-| P5 | Not started | - | Awaiting explicit start approval |
+| P5 | Complete | 2026-04-14 | Connector ingestion pipeline plus Onyx/OpenHands-lite patterns delivered with controlled local-first scope |
 | P6 | Not started | - | Awaiting explicit start approval |
 | P7 | Not started | - | Awaiting explicit start approval |
 
@@ -379,3 +379,4 @@ When this plan advances, mandatory updates:
 | 1.2.0   | 2026-04-14 | Team   | Marked Phase 2 complete with memory, skills, and token-efficiency evidence |
 | 1.3.0   | 2026-04-14 | Team   | Marked Phase 3 complete with tool routing, browser integration, and audit logs |
 | 1.4.0   | 2026-04-14 | Team   | Marked Phase 4 complete with interactive operator mode, queue controls, and resume support |
+| 1.5.0   | 2026-04-14 | Team   | Marked Phase 5 complete with connector-ready ingestion and lightweight Onyx/OpenHands pattern integration |

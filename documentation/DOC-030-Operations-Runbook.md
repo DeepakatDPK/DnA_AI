@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.8.0`
+- Version: `1.9.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -56,6 +56,16 @@ Phase 4 operator mode and recovery scripts:
 - `D:\DnA AI\scripts\submit-operator-task.ps1`
 - `D:\DnA AI\scripts\process-operator-queue.ps1`
 - `D:\DnA AI\scripts\run-operator-console.ps1`
+
+Phase 5 connector and platform-expansion scripts:
+
+- `D:\DnA AI\scripts\register-connector.ps1`
+- `D:\DnA AI\scripts\list-connectors.ps1`
+- `D:\DnA AI\scripts\ingest-connector-content.ps1`
+- `D:\DnA AI\scripts\query-ingestion-context.ps1`
+- `D:\DnA AI\scripts\list-platform-patterns.ps1`
+- `D:\DnA AI\scripts\run-onyx-lite-pipeline.ps1`
+- `D:\DnA AI\scripts\run-openhands-lite-cycle.ps1`
 
 Launchers:
 
@@ -261,7 +271,55 @@ Note:
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\resume-multi-agent-task.ps1" -JobId "job-YYYYMMDD-HHMMSS"
 ```
 
-## 11. Health and Troubleshooting
+## 11. Connector Ingestion and Pattern Execution (Phase 5)
+
+### 11.1 Register connector
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\register-connector.ps1" `
+  -Name "docs-root" `
+  -Type filesystem `
+  -Source "D:\DnA AI\documentation" `
+  -Enabled $true `
+  -Tags @("docs","local")
+```
+
+### 11.2 Ingest connector data
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\ingest-connector-content.ps1" `
+  -ConnectorName "documentation-files" `
+  -MaxFiles 12 `
+  -MaxCharsPerItem 1800
+```
+
+### 11.3 Query ingestion context
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\query-ingestion-context.ps1" `
+  -Query "operator mode queue resume" `
+  -TopK 5
+```
+
+### 11.4 Run Onyx-lite retrieval pipeline
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-onyx-lite-pipeline.ps1" `
+  -Task "Create compliance checklist from connector context" `
+  -Mode simulate `
+  -TopK 3
+```
+
+### 11.5 Run OpenHands-lite iterative cycle
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-openhands-lite-cycle.ps1" `
+  -Task "Iteratively refine deployment plan" `
+  -Iterations 2 `
+  -Mode simulate
+```
+
+## 12. Health and Troubleshooting
 
 1. Tool not detected:
    - Run `set-agent-env.ps1`, then rerun `find-agent-tools.ps1`.
@@ -272,13 +330,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\resume-multi-agent-t
 4. Worktree creation issues:
    - Retry with `-UseNativeGit` in `new-agent-worktree.ps1`.
 
-## 12. Runbook Controls
+## 13. Runbook Controls
 
 1. Do not modify scripts without updating `DOC-030`.
 2. Keep command examples executable as written.
 3. Record major operational changes in `DOC-050`.
 
-## 13. Revision History
+## 14. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -291,3 +349,4 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\resume-multi-agent-t
 | 1.6.0   | 2026-04-14 | Team   | Added Phase 3 tool router, browser agent, and tool-log operations |
 | 1.7.0   | 2026-04-14 | Team   | Added Phase 4 operator modes, dashboard, queue processing, and resume flow |
 | 1.8.0   | 2026-04-14 | Team   | Added Phase 4 dashboard context-load visibility and hardened queue execution metadata |
+| 1.9.0   | 2026-04-14 | Team   | Added Phase 5 connector ingestion operations and Onyx/OpenHands-lite execution workflows |

@@ -17,9 +17,11 @@ llama.cpp/bin/
 runtime/jobs/*
 runtime/logs/*
 runtime/config/*
+runtime/ingestion/*
 !runtime/jobs/.gitkeep
 !runtime/logs/.gitkeep
 !runtime/config/.gitkeep
+!runtime/ingestion/.gitkeep
 
 # Memory data outputs
 memory/short_term/*

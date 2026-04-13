@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.5.0`
+- Version: `1.6.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -177,14 +177,57 @@ Queue state paths:
 1. `D:\DnA AI\runtime\config\operator-mode.json`
 2. `D:\DnA AI\runtime\config\operator-queue.json`
 
-## 12. Security and Access Notes
+## 12. Connector and Platform Expansion Pattern Integration (Phase 5)
+
+Register and list connectors:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\register-connector.ps1" `
+  -Name "docs-root" `
+  -Type filesystem `
+  -Source "D:\DnA AI\documentation" `
+  -Enabled $true `
+  -Tags @("docs","local")
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-connectors.ps1"
+```
+
+Ingest and query connector context:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\ingest-connector-content.ps1" `
+  -ConnectorName "documentation-files" `
+  -MaxFiles 12 `
+  -MaxCharsPerItem 1800
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\query-ingestion-context.ps1" `
+  -Query "operator mode queue" `
+  -TopK 5
+```
+
+Run expansion patterns:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-onyx-lite-pipeline.ps1" `
+  -Task "Synthesize governance checklist from connector context" `
+  -Mode simulate
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-openhands-lite-cycle.ps1" `
+  -Task "Iteratively improve deployment plan" `
+  -Iterations 2 `
+  -Mode simulate
+```
+
+Runtime path:
+
+1. `D:\DnA AI\runtime\ingestion\connector-items.jsonl`
+2. `D:\DnA AI\runtime\ingestion\knowledge-index.json`
+
+## 13. Security and Access Notes
 
 1. Keep server host `127.0.0.1` for local-only access unless explicitly required.
 2. If exposing beyond localhost, enforce API key and network controls.
 3. Keep autonomous tooling behind allowlists and policy checks.
 4. Do not persist secrets in plain-text project files.
 
-## 13. Revision History
+## 14. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -194,3 +237,4 @@ Queue state paths:
 | 1.3.0   | 2026-04-14 | Team   | Added Phase 3 policy-based tool router and browser integration patterns |
 | 1.4.0   | 2026-04-14 | Team   | Added Phase 4 operator mode, queue processing, and resume integration patterns |
 | 1.5.0   | 2026-04-14 | Team   | Added queue execution metadata and runtime config path references for operator workflows |
+| 1.6.0   | 2026-04-14 | Team   | Added Phase 5 connector ingestion and Onyx/OpenHands-lite integration patterns |

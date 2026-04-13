@@ -1,0 +1,30 @@
+﻿{
+  "patterns": [
+    {
+      "name": "onyx-lite-rag",
+      "inspired_by": "Onyx",
+      "flow": [
+        "query-ingestion-context",
+        "compose-context-window",
+        "run-multi-agent-task"
+      ],
+      "control": {
+        "max_retrieval_items": 5,
+        "max_context_chars": 2400
+      }
+    },
+    {
+      "name": "openhands-lite-loop",
+      "inspired_by": "OpenHands",
+      "flow": [
+        "run-multi-agent-task",
+        "reviewer-summary-feedback",
+        "iterate-with-guardrails"
+      ],
+      "control": {
+        "max_iterations": 5,
+        "requires_reviewer_checkpoint": true
+      }
+    }
+  ]
+}

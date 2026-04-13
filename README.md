@@ -53,6 +53,13 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\process-operator-queue.ps1`
 - `scripts\resume-multi-agent-task.ps1`
 - `scripts\run-operator-console.ps1`
+- `scripts\register-connector.ps1`
+- `scripts\list-connectors.ps1`
+- `scripts\ingest-connector-content.ps1`
+- `scripts\query-ingestion-context.ps1`
+- `scripts\list-platform-patterns.ps1`
+- `scripts\run-onyx-lite-pipeline.ps1`
+- `scripts\run-openhands-lite-cycle.ps1`
 - `Open-llama.cpp-Terminal.cmd`
 - `Open llama.cpp Terminal.lnk` (double-click launcher)
 
@@ -189,4 +196,42 @@ Resume interrupted job:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\resume-multi-agent-task.ps1" -JobId "job-YYYYMMDD-HHMMSS"
+```
+
+## Platform Expansion (Phase 5)
+
+Register and list connectors:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\register-connector.ps1" `
+  -Name "docs-root" `
+  -Type filesystem `
+  -Source "D:\DnA AI\documentation" `
+  -Enabled $true `
+  -Tags @("docs","local")
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-connectors.ps1"
+```
+
+Ingest and query:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\ingest-connector-content.ps1" `
+  -ConnectorName "documentation-files" `
+  -MaxFiles 12 `
+  -MaxCharsPerItem 1800
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\query-ingestion-context.ps1" `
+  -Query "operator mode queue resume" `
+  -TopK 5
+```
+
+Run lite expansion patterns:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-onyx-lite-pipeline.ps1" `
+  -Task "Build checklist from connector context" `
+  -Mode simulate
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-openhands-lite-cycle.ps1" `
+  -Task "Iteratively refine deployment checklist" `
+  -Iterations 2 `
+  -Mode simulate
 ```
