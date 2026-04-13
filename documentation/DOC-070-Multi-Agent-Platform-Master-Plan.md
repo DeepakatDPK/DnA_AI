@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-070`
-- Version: `1.0.0`
+- Version: `1.1.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -233,7 +233,7 @@ Deliverable:
 
 1. Stable local chat/server baseline with documented runbook.
 
-### P1: Foundation Build (Weeks 1-2)
+### P1: Foundation Build (Weeks 1-2) - Completed on 2026-04-14
 
 1. Install/adopt `worktrunk`, `aider`, `opencode`.
 2. Create orchestrator skeleton and role contracts.
@@ -242,6 +242,12 @@ Deliverable:
 Deliverable:
 
 1. Multi-agent task can run with planner/executor/reviewer roles.
+
+Completion evidence:
+
+1. `scripts\set-agent-env.ps1` and `scripts\find-agent-tools.ps1` added and validated.
+2. `agents\orchestrator\run-task.ps1` plus role contracts added and validated in simulated mode.
+3. `scripts\new-agent-worktree.ps1` and `scripts\list-agent-worktrees.ps1` validated with both native git and worktrunk path.
 
 ### P2: Memory and Skills (Weeks 3-4)
 
@@ -333,8 +339,22 @@ When this plan advances, mandatory updates:
 3. Governance/process changes -> `DOC-001`, `DOC-050`
 4. Architecture/roadmap updates -> this `DOC-070`
 
-## 19. Revision History
+## 19. Phase Status Snapshot
+
+| Phase | Status | Date | Notes |
+|------|--------|------|------|
+| P0 | Complete | 2026-04-13 | Local llama.cpp baseline and controls in place |
+| P1 | Complete | 2026-04-14 | Foundation build delivered and validated |
+| P2 | Not started | - | Awaiting explicit start approval |
+| P3 | Not started | - | Awaiting explicit start approval |
+| P4 | Not started | - | Awaiting explicit start approval |
+| P5 | Not started | - | Awaiting explicit start approval |
+| P6 | Not started | - | Awaiting explicit start approval |
+| P7 | Not started | - | Awaiting explicit start approval |
+
+## 20. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-14 | Team   | Initial detailed master plan based on full 30-repo reference review |
+| 1.1.0   | 2026-04-14 | Team   | Marked Phase 1 complete and added phase status snapshot |

@@ -3,74 +3,65 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.3.0`
-- Effective Date: `2026-04-13`
+- Version: `1.4.0`
+- Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
 ## 2. Purpose
 
-Provide a repeatable operational runbook for local model discovery, interactive chat, API serving, and health checks.
+Provide a repeatable runbook for:
+
+1. Local `llama.cpp` chat and API serving
+2. Agent tooling discovery (`worktrunk`, `aider`, `opencode`, `codex`)
+3. Multi-agent orchestration (planner/executor/reviewer)
+4. Isolated git worktree workflow for parallel agent sessions
 
 Default runtime profile is `dynamic-max` (adaptive GPU + CPU + RAM).
 
 ## 3. Operational Scripts
 
-- `D:\DnA AI\scripts\find-gguf-model.ps1`
+Core LLM scripts:
+
 - `D:\DnA AI\scripts\set-llama-env.ps1`
+- `D:\DnA AI\scripts\find-gguf-model.ps1`
 - `D:\DnA AI\scripts\run-local-chat.ps1`
 - `D:\DnA AI\scripts\start-local-server.ps1`
 - `D:\DnA AI\scripts\open-llama-shell.ps1`
+
+Phase 1 agent scripts:
+
+- `D:\DnA AI\scripts\set-agent-env.ps1`
+- `D:\DnA AI\scripts\find-agent-tools.ps1`
+- `D:\DnA AI\scripts\run-multi-agent-task.ps1`
+- `D:\DnA AI\scripts\new-agent-worktree.ps1`
+- `D:\DnA AI\scripts\list-agent-worktrees.ps1`
+
+Launchers:
+
 - `D:\DnA AI\Open-llama.cpp-Terminal.cmd`
 - `D:\DnA AI\Open llama.cpp Terminal.lnk`
 
-## 3.1 One-Click Launcher
+## 4. Standard LLM Sequence
 
-Double-click:
-
-- `D:\DnA AI\Open llama.cpp Terminal.lnk`
-
-This opens a PowerShell terminal that:
-
-1. Activates the local `llama.cpp` session environment.
-2. Sets working folder to `D:\DnA AI`.
-3. Lists numbered model options by folder.
-4. Prompts for model number (`1`, `2`, `3`, ...), then launches selected model.
-
-Behavior notes:
-
-1. Single-file models show `Ready`.
-2. Sharded models show `sharded X/Y`.
-3. Incomplete shard sets show `Downloading` and are not launched.
-
-## 4. Standard Operation Sequence
-
-### Step 1: Configure Session
+### Step 1: Configure LLM session
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-llama-env.ps1"
 ```
 
-### Step 2: Validate Available Models
+### Step 2: Check available models
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\find-gguf-model.ps1"
 ```
 
-### Step 3: Run Interactive Chat
+### Step 3: Run interactive chat
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1"
 ```
 
-### Step 4: Run Single-Turn Prompt (Non-Interactive)
-
-```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" `
-  -SingleTurn `
-  -Prompt "Write one line about local AI."
-```
-
-### Step 5: Start Local API Server
+### Step 4: Start local API server
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-local-server.ps1"
@@ -80,87 +71,85 @@ Default endpoint:
 
 - `http://127.0.0.1:8080`
 
-## 5. API Test Procedure
+## 5. Agent Toolchain Sequence (Phase 1)
+
+### Step 1: Configure agent tool paths in current session
 
 ```powershell
-curl http://127.0.0.1:8080/v1/chat/completions `
-  -H "Content-Type: application/json" `
-  -d "{\"model\":\"local-llm\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello\"}]}"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-agent-env.ps1"
 ```
 
-## 6. Parameterized Execution Examples
-
-### Specify model path
+### Step 2: Validate tool availability
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" `
-  -Model "D:\DnA AI\Models\WideSeek-R1-4b.Q5_K_M\WideSeek-R1-4b.Q5_K_M.gguf"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\find-agent-tools.ps1"
 ```
 
-### Specify model folder
+Expected tools:
+
+1. `worktrunk`
+2. `aider`
+3. `opencode`
+4. `codex`
+
+## 6. Multi-Agent Orchestrator Run
+
+### 6.1 Simulated mode (no server required)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" `
-  -Model "WideSeek-R1-4b.Q5_K_M"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-multi-agent-task.ps1" `
+  -Task "Validate repository startup flow" `
+  -Mode simulate
 ```
 
-### CPU-only mode
+### 6.2 Local-server mode (requires running llama-server)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" -PerformanceProfile cpu-only
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-multi-agent-task.ps1" `
+  -Task "Review and improve script reliability" `
+  -Mode local-server `
+  -ApiBaseUrl "http://127.0.0.1:8080/v1" `
+  -ModelAlias "local-llm"
 ```
 
-### Balanced mode
+Job outputs are stored in:
+
+- `D:\DnA AI\runtime\jobs\<job-id>\`
+
+## 7. Worktree Workflow for Parallel Agents
+
+### 7.1 Create isolated worktree
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" -PerformanceProfile balanced
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-agent-worktree.ps1" `
+  -TaskName "add-memory-indexing" `
+  -AgentName "executor"
 ```
 
-### Explicit NVIDIA max mode
+### 7.2 List active worktrees
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" -PerformanceProfile nvidia-max
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees.ps1"
 ```
 
-### Explicit dynamic max mode
+## 8. Health and Troubleshooting
 
-```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1" -PerformanceProfile dynamic-max
-```
+1. Tool not detected:
+   - Run `set-agent-env.ps1`, then rerun `find-agent-tools.ps1`.
+2. `llama-server` connection errors:
+   - Verify server process and endpoint `http://127.0.0.1:8080/v1`.
+3. Out-of-memory events:
+   - Use smaller model or `-PerformanceProfile balanced` / `cpu-only`.
+4. Worktree creation issues:
+   - Retry with `-UseNativeGit` in `new-agent-worktree.ps1`.
 
-### Protected API
-
-```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-local-server.ps1" `
-  -ApiKey "replace-with-strong-key"
-```
-
-### Custom bind host and port
-
-```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-local-server.ps1" `
-  -ListenHost "0.0.0.0" `
-  -Port 8081
-```
-
-## 7. Health and Troubleshooting
-
-1. `invalid argument`:
-   - Re-check current flags with `llama-cli.exe --help`.
-2. Missing model:
-   - Ensure `.gguf` files exist and paths are correct.
-3. Out of memory:
-   - Use smaller model or switch to `-PerformanceProfile balanced` or `cpu-only`.
-4. API connection failure:
-   - Verify server process is running and port `8080` is open.
-
-## 8. Runbook Controls
+## 9. Runbook Controls
 
 1. Do not modify scripts without updating `DOC-030`.
-2. Keep default examples runnable after every change.
-3. Record major runtime changes in `DOC-050`.
+2. Keep command examples executable as written.
+3. Record major operational changes in `DOC-050`.
 
-## 9. Revision History
+## 10. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -168,3 +157,4 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-local-server.p
 | 1.1.0   | 2026-04-13 | Team   | Added adaptive dynamic profile defaults and profile modes |
 | 1.2.0   | 2026-04-13 | Team   | Set NVIDIA-max as default profile and added explicit mode examples |
 | 1.3.0   | 2026-04-13 | Team   | Reset default profile to dynamic-max while keeping nvidia-max as optional |
+| 1.4.0   | 2026-04-14 | Team   | Added Phase 1 agent toolchain, orchestrator execution, and worktree workflow |

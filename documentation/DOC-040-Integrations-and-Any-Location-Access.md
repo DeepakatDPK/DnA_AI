@@ -3,17 +3,17 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.0.0`
-- Effective Date: `2026-04-13`
+- Version: `1.1.0`
+- Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
 ## 2. Purpose
 
-Define standard methods to run and integrate local LLM inference from any working directory, script, or application.
+Define standard methods to run local LLM and agent tooling from any folder, and integrate external tools via local APIs.
 
-## 3. Any-Location Access (PowerShell Session)
+## 3. Any-Location Access for llama.cpp
 
-Run once per session:
+Run once per PowerShell session:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-llama-env.ps1"
@@ -21,18 +21,32 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-llama-env.ps1"
 
 Outcome:
 
-- Adds `D:\DnA AI\llama.cpp\bin` to current session `PATH`
-- Sets `LLAMA_MODELS_DIR` environment variable
+1. Adds `D:\DnA AI\llama.cpp\bin` to current session `PATH`
+2. Sets `LLAMA_MODELS_DIR`
 
-## 4. Direct Binary Access from Any Folder
+## 4. Any-Location Access for Agent Tooling
 
-Use absolute path:
+Run once per PowerShell session:
 
 ```powershell
-& "D:\DnA AI\llama.cpp\bin\llama-cli.exe" -m "D:\DnA AI\Models\WideSeek-R1-4b.Q5_K_M\WideSeek-R1-4b.Q5_K_M.gguf" -cnv
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-agent-env.ps1"
 ```
 
-## 5. API Integration Pattern
+Outcome:
+
+1. Adds local package/script paths for `worktrunk`, `aider`, and `opencode`
+2. Sets session variables:
+   - `DNA_WORKTRUNK_EXE`
+   - `DNA_AIDER_EXE`
+   - `DNA_OPENCODE_EXE`
+
+Verify:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\find-agent-tools.ps1"
+```
+
+## 5. OpenAI-Compatible Local API Integration
 
 ### 5.1 Start server
 
@@ -40,7 +54,7 @@ Use absolute path:
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-local-server.ps1" -Alias "local-llm"
 ```
 
-### 5.2 OpenAI-compatible request
+### 5.2 Call API
 
 ```powershell
 curl http://127.0.0.1:8080/v1/chat/completions `
@@ -48,28 +62,52 @@ curl http://127.0.0.1:8080/v1/chat/completions `
   -d "{\"model\":\"local-llm\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}"
 ```
 
-## 6. Integration with External Tools
+## 6. Orchestrator Integration Pattern
 
-Any tool that supports OpenAI-compatible APIs can target:
+For local multi-agent runs:
 
-- Base URL: `http://127.0.0.1:8080/v1`
-- Model: alias set in server script (`local-llm` by default)
-- API Key: only required if server launched with `-ApiKey`
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-multi-agent-task.ps1" `
+  -Task "Evaluate task decomposition quality" `
+  -Mode local-server `
+  -ApiBaseUrl "http://127.0.0.1:8080/v1" `
+  -ModelAlias "local-llm"
+```
 
-## 7. Multi-Model Strategy
+For offline/simulation runs:
 
-1. Keep small model for quick fallback.
-2. Use larger model only when memory permits.
-3. Use explicit `-Model` per execution for deterministic routing.
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-multi-agent-task.ps1" `
+  -Task "Dry run orchestration" `
+  -Mode simulate
+```
+
+## 7. Worktree Integration Pattern
+
+Create isolated branch/worktree for an agent task:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-agent-worktree.ps1" `
+  -TaskName "build-browser-tooling" `
+  -AgentName "executor"
+```
+
+List active worktrees:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\list-agent-worktrees.ps1"
+```
 
 ## 8. Security and Access Notes
 
-1. Default host `127.0.0.1` limits access to local machine.
-2. If binding to broader interfaces, enforce API key and network controls.
-3. Do not store secrets in plain text files.
+1. Keep server host `127.0.0.1` for local-only access unless explicitly required.
+2. If exposing beyond localhost, enforce API key and network controls.
+3. Keep autonomous tooling behind allowlists and policy checks.
+4. Do not persist secrets in plain-text project files.
 
 ## 9. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-13 | Team   | Initial integration and any-location guide |
+| 1.1.0   | 2026-04-14 | Team   | Added agent-tool environment setup, detection, orchestrator, and worktree integration patterns |

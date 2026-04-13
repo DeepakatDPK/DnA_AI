@@ -13,6 +13,17 @@ llama.cpp/bin/
 *.tmp
 *.temp
 
+# Runtime outputs
+runtime/jobs/*
+runtime/logs/*
+!runtime/jobs/.gitkeep
+!runtime/logs/.gitkeep
+
+# Local analysis artifacts
+repo_*.csv
+repo_*.json
+repo_*.txt
+
 # OS / editor
 .DS_Store
 Thumbs.db

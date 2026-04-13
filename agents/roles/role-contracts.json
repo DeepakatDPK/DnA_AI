@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "roles": [
+    {
+      "id": "planner",
+      "name": "Chief Planner Agent",
+      "objective": "Break down the task into a deterministic implementation plan with clear constraints and success criteria.",
+      "required_output_sections": [
+        "Scope",
+        "Plan",
+        "Risks",
+        "Success Criteria"
+      ]
+    },
+    {
+      "id": "executor",
+      "name": "Code Executor Agent",
+      "objective": "Execute the approved plan with concrete steps and implementation details.",
+      "required_output_sections": [
+        "Execution Steps",
+        "Implementation Notes",
+        "Validation Commands",
+        "Rollback Notes"
+      ]
+    },
+    {
+      "id": "reviewer",
+      "name": "Verification Agent",
+      "objective": "Review the execution against plan, risks, and success criteria, then issue a quality verdict.",
+      "required_output_sections": [
+        "Findings",
+        "Gaps",
+        "Quality Verdict",
+        "Next Actions"
+      ]
+    }
+  ]
+}

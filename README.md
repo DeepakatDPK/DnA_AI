@@ -36,6 +36,11 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\run-local-chat.ps1`
 - `scripts\start-local-server.ps1`
 - `scripts\open-llama-shell.ps1`
+- `scripts\set-agent-env.ps1`
+- `scripts\find-agent-tools.ps1`
+- `scripts\run-multi-agent-task.ps1`
+- `scripts\new-agent-worktree.ps1`
+- `scripts\list-agent-worktrees.ps1`
 - `Open-llama.cpp-Terminal.cmd`
 - `Open llama.cpp Terminal.lnk` (double-click launcher)
 
@@ -70,3 +75,28 @@ The launcher now shows numbered model options (`[1]`, `[2]`, `[3]`).
 
 - Enter a number to launch that model immediately.
 - Sharded/incomplete models are marked `Downloading` and blocked until complete.
+
+## Multi-Agent Phase 1
+
+Toolchain detection:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-agent-env.ps1"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\find-agent-tools.ps1"
+```
+
+Run planner/executor/reviewer pipeline:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-multi-agent-task.ps1" `
+  -Task "Create a safe implementation plan for feature X" `
+  -Mode simulate
+```
+
+Create isolated agent worktree:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-agent-worktree.ps1" `
+  -TaskName "implement-feature-x" `
+  -AgentName "executor"
+```

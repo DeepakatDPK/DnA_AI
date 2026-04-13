@@ -3,8 +3,8 @@
 ## 1. Identification
 
 - Document ID: `DOC-010`
-- Version: `1.0.0`
-- Effective Date: `2026-04-13`
+- Version: `1.1.0`
+- Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
 ## 2. Purpose
@@ -19,40 +19,60 @@ Define the standard and controlled folder structure for the local LLM workspace.
 
 ```text
 D:\DnA AI
-├─ Open-llama.cpp-Terminal.cmd
-├─ Open llama.cpp Terminal.lnk
-├─ README.md
-├─ documentation\
-│  ├─ README.md
-│  ├─ DOC-001-Document-Control.md
-│  ├─ DOC-010-Folder-Structure-Specification.md
-│  ├─ DOC-020-Installation-and-Configuration-llama.cpp.md
-│  ├─ DOC-030-Operations-Runbook.md
-│  ├─ DOC-040-Integrations-and-Any-Location-Access.md
-│  └─ DOC-050-Change-Management.md
-├─ llama.cpp\
-│  └─ bin\
-│     ├─ llama-cli.exe
-│     ├─ llama-server.exe
-│     ├─ llama-bench.exe
-│     ├─ llama-quantize.exe
-│     ├─ (required ggml/llama DLL files)
-│     └─ (other llama.cpp utility executables)
-├─ Models\
-│  ├─ README.md
-│  ├─ WideSeek-R1-4b.Q5_K_M\
-│  │  └─ WideSeek-R1-4b.Q5_K_M.gguf
-│  ├─ DeepSeek-R1-Q5_K_M\
-│  │  ├─ DeepSeek-R1-Q5_K_M-00001-of-00010.gguf
-│  │  └─ DeepSeek-R1-Q5_K_M-00002-of-00010.gguf
-│  └─ Qwen3-Coder-30B-A3B-Instruct-Q5_K_M\
-│     └─ Qwen3-Coder-30B-A3B-Instruct-Q5_K_M.gguf
-└─ scripts\
-   ├─ find-gguf-model.ps1
-   ├─ open-llama-shell.ps1
-   ├─ set-llama-env.ps1
-   ├─ run-local-chat.ps1
-   └─ start-local-server.ps1
+|-- Open-llama.cpp-Terminal.cmd
+|-- Open llama.cpp Terminal.lnk
+|-- README.md
+|-- documentation\
+|   |-- README.md
+|   |-- DOC-001-Document-Control.md
+|   |-- DOC-010-Folder-Structure-Specification.md
+|   |-- DOC-020-Installation-and-Configuration-llama.cpp.md
+|   |-- DOC-030-Operations-Runbook.md
+|   |-- DOC-040-Integrations-and-Any-Location-Access.md
+|   |-- DOC-050-Change-Management.md
+|   |-- DOC-060-Reference-Repository-Evaluation.md
+|   `-- DOC-070-Multi-Agent-Platform-Master-Plan.md
+|-- llama.cpp\
+|   `-- bin\
+|       |-- llama-cli.exe
+|       |-- llama-server.exe
+|       |-- llama-bench.exe
+|       |-- llama-quantize.exe
+|       |-- (required ggml/llama DLL files)
+|       `-- (other llama.cpp utility executables)
+|-- Models\
+|   |-- README.md
+|   |-- WideSeek-R1-4b.Q5_K_M\
+|   |   `-- *.gguf
+|   |-- DeepSeek-R1-Q5_K_M\
+|   |   `-- *.gguf
+|   `-- Qwen3-Coder-30B-A3B-Instruct-Q5_K_M\
+|       `-- *.gguf
+|-- scripts\
+|   |-- find-gguf-model.ps1
+|   |-- open-llama-shell.ps1
+|   |-- run-local-chat.ps1
+|   |-- run-multi-agent-task.ps1
+|   |-- set-agent-env.ps1
+|   |-- set-llama-env.ps1
+|   |-- find-agent-tools.ps1
+|   |-- list-agent-worktrees.ps1
+|   |-- new-agent-worktree.ps1
+|   `-- start-local-server.ps1
+|-- agents\
+|   |-- orchestrator\
+|   |   |-- README.md
+|   |   `-- run-task.ps1
+|   `-- roles\
+|       |-- role-contracts.json
+|       |-- planner.md
+|       |-- executor.md
+|       `-- reviewer.md
+`-- runtime\
+    |-- jobs\
+    |   `-- .gitkeep
+    `-- logs\
+        `-- .gitkeep
 ```
 
 ## 5. Structural Rules
@@ -62,7 +82,9 @@ D:\DnA AI
 3. `Models\` must contain model files (`.gguf`) arranged by model folder.
 4. `Models\README.md` must maintain status/capability inventory.
 5. `scripts\` must contain operational scripts only.
-6. Root README must always link current document set.
+6. `agents\` contains orchestrator and role contracts.
+7. `runtime\jobs` and `runtime\logs` are operational output folders.
+8. Root README must always link current document set.
 
 ## 6. Naming Conventions
 
@@ -84,3 +106,4 @@ A project state is considered conformant when:
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-13 | Team   | Initial folder structure specification |
+| 1.1.0   | 2026-04-14 | Team   | Added Phase 1 multi-agent folders, scripts, and runtime directories |
