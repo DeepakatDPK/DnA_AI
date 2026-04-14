@@ -38,6 +38,25 @@ function Add-Check {
     $script:checks += $checkObj
 }
 
+function Test-IsBenchmarkReportObject {
+    param([psobject]$Object)
+
+    if (-not $Object) { return $false }
+    if (-not (Test-HasProperty -Object $Object -Name "sample_tasks")) { return $false }
+    if (-not (Test-HasProperty -Object $Object -Name "review_approved")) { return $false }
+    if (-not (Test-HasProperty -Object $Object -Name "avg_token_reduction_pct")) { return $false }
+    return $true
+}
+
+function Test-HasProperty {
+    param(
+        [psobject]$Object,
+        [string]$Name
+    )
+
+    return ($null -ne $Object -and ($Object.PSObject.Properties.Name -contains $Name))
+}
+
 # 1) Gate status checks.
 $gateFile = Join-Path $projectRoot "trading\gates\gate-status.json"
 $gateObj = $null
@@ -81,11 +100,31 @@ Add-Check -Name "Maximum paper fail ratio" -Pass ($failRatio -le [double]$req.ma
 
 # 3) Benchmark readiness checks.
 $benchRoot = Join-Path $projectRoot "runtime\benchmarks"
-$benchFiles = @()
+$benchMatches = @()
 if (Test-Path -LiteralPath $benchRoot -PathType Container) {
-    $benchFiles = @(Get-ChildItem -Path $benchRoot -Filter *.json -File | Sort-Object LastWriteTime -Descending)
+    $candidateFiles = @(Get-ChildItem -Path $benchRoot -Filter "benchmark*.json" -File | Sort-Object LastWriteTime -Descending)
+    foreach ($file in $candidateFiles) {
+        try {
+            $obj = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+            if (Test-IsBenchmarkReportObject -Object $obj) {
+                $benchMatches += [PSCustomObject]@{
+                    file = $file
+                    report = $obj
+                }
+            }
+        } catch {
+            continue
+        }
+    }
 }
-$latestBench = $benchFiles | Select-Object -First 1
+
+$latestBench = $null
+$latestBenchReport = $null
+if ($benchMatches.Count -gt 0) {
+    $latest = $benchMatches | Select-Object -First 1
+    $latestBench = $latest.file
+    $latestBenchReport = $latest.report
+}
 
 $benchAgeDays = 9999.0
 $benchRuns = 0
@@ -94,20 +133,17 @@ $benchTokenReduction = 0.0
 
 if ($latestBench) {
     $benchAgeDays = [Math]::Round(((Get-Date) - $latestBench.LastWriteTime).TotalDays, 2)
-    try {
-        $bench = Get-Content -LiteralPath $latestBench.FullName -Raw | ConvertFrom-Json
-        $benchRuns = if ($bench.sample_tasks -ne $null) { [int]$bench.sample_tasks } else { 0 }
-        $approved = if ($bench.review_approved -ne $null) { [int]$bench.review_approved } else { 0 }
+    if ($latestBenchReport) {
+        $benchRuns = if ($latestBenchReport.sample_tasks -ne $null) { [int]$latestBenchReport.sample_tasks } else { 0 }
+        $approved = if ($latestBenchReport.review_approved -ne $null) { [int]$latestBenchReport.review_approved } else { 0 }
         if ($benchRuns -gt 0) {
             $benchApprovalRatio = [Math]::Round(($approved / $benchRuns), 4)
         }
-        $benchTokenReduction = if ($bench.avg_token_reduction_pct -ne $null) { [double]$bench.avg_token_reduction_pct } else { 0.0 }
-    } catch {
-        # Keep defaults when parsing fails.
+        $benchTokenReduction = if ($latestBenchReport.avg_token_reduction_pct -ne $null) { [double]$latestBenchReport.avg_token_reduction_pct } else { 0.0 }
     }
 }
 
-$benchNotes = "No benchmark file found"
+$benchNotes = "No benchmark report file found (benchmark*.json)"
 if ($latestBench) {
     $benchNotes = $latestBench.FullName
 }

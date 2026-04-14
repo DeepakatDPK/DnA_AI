@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-130`
-- Version: `1.1.0`
+- Version: `1.2.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 - Owner: `DnA AI Project Team`
@@ -77,6 +77,7 @@ Latest automated evaluation result:
    - Kill-switch clear
 3. Failing check:
    - `Minimum approval ratio` (`observed 0`, `required >= 0.6`)
+4. Evaluator now selects benchmark reports from `runtime\benchmarks\benchmark*.json` to avoid non-benchmark files.
 
 ## 9. Revision History
 
@@ -84,3 +85,4 @@ Latest automated evaluation result:
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-14 | Team   | Initial live-trading readiness checklist and automation references |
 | 1.1.0   | 2026-04-14 | Team   | Added current evaluation snapshot and explicit failed-check visibility for Gate-D readiness tracking |
+| 1.2.0   | 2026-04-14 | Team   | Clarified benchmark-file selection behavior in readiness evaluator and aligned snapshot notes |
