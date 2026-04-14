@@ -4,6 +4,20 @@ const state = {
   settings: null,
   selectedProfile: "interaction",
 };
+const TOKEN_STORAGE_KEY = "dna_control_center_token";
+
+function getTokenValue() {
+  return (el("terminalTokenInput")?.value || "").trim();
+}
+
+function terminalHeaders() {
+  const headers = { "Content-Type": "application/json" };
+  const token = getTokenValue();
+  if (token) {
+    headers["X-DNA-Token"] = token;
+  }
+  return headers;
+}
 
 function escapeHtml(v) {
   if (v === null || v === undefined) return "";
@@ -144,12 +158,12 @@ async function runTerminal(command) {
   try {
     const res = await fetch("/api/terminal", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: terminalHeaders(),
       body: JSON.stringify({ command, timeout_sec: 25 }),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const out = await res.json();
+    if (!res.ok || !out.ok) throw new Error(out.error || `HTTP ${res.status}`);
     const result = out.result || {};
     if (result.stdout) appendTerminal(result.stdout.trimEnd());
     if (result.stderr) appendTerminal(`[stderr]\n${result.stderr.trimEnd()}`);
@@ -160,6 +174,20 @@ async function runTerminal(command) {
 }
 
 function wireTerminal() {
+  const savedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (savedToken) {
+    el("terminalTokenInput").value = savedToken;
+  }
+
+  el("terminalTokenInput").addEventListener("change", () => {
+    const token = getTokenValue();
+    if (token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  });
+
   el("runCmdBtn").addEventListener("click", () => {
     const cmd = el("terminalInput").value;
     runTerminal(cmd);

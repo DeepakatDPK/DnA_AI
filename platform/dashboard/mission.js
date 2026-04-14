@@ -52,11 +52,17 @@ function activeModels(data) {
 }
 
 function renderKpis(data) {
+  const system = data?.system || {};
+  const mem = system?.memory || {};
+  const api = data?.api_metrics?.overall || {};
+
   const cards = [
     { title: "Profile", value: profileFromPayload(data) },
     { title: "Operator", value: data?.operator_mode || "-" },
-    { title: "Branch", value: data?.git?.branch || "-" },
-    { title: "Commit", value: data?.git?.commit || "-" },
+    { title: "CPU", value: `${fmtN(system?.cpu_percent, 1)}%` },
+    { title: "RAM", value: `${fmtN(mem?.used_percent, 1)}%` },
+    { title: "GPU", value: `${fmtN(system?.gpu_overall_percent, 1)}%` },
+    { title: "API P95", value: `${fmtN(api?.p95_response_ms, 1)} ms` },
     { title: "Jobs", value: `${data?.jobs?.completed || 0}/${data?.jobs?.total || 0}` },
     { title: "Token Red", value: `${fmtN(data?.jobs?.avg_token_reduction_pct, 2)}%` },
     { title: "Bridges", value: String(data?.mesh?.bridge_count || 0) },
@@ -149,6 +155,100 @@ function renderRepairs(data) {
     .join("");
 }
 
+function renderSystemTelemetry(data) {
+  const system = data?.system || {};
+  const mem = system?.memory || {};
+
+  el("telemetryTime").textContent = system?.captured_at || "--";
+
+  const sysRows = [
+    ["CPU Utilization", `${fmtN(system?.cpu_percent, 2)}%`],
+    ["RAM Used", `${fmtN(mem?.used_gb, 2)} / ${fmtN(mem?.total_gb, 2)} GB`],
+    ["RAM Utilization", `${fmtN(mem?.used_percent, 2)}%`],
+    ["GPU Overall", `${fmtN(system?.gpu_overall_percent, 2)}%`],
+    ["Uptime", `${fmtN(data?.uptime_sec, 0)} sec`],
+    ["Terminal Policy", data?.security?.terminal_api_enabled ? "Enabled" : "Disabled"],
+  ];
+
+  el("systemTable").innerHTML = sysRows
+    .map(([k, v]) => `
+      <tr>
+        <td>${escapeHtml(k)}</td>
+        <td>${escapeHtml(v)}</td>
+      </tr>
+    `)
+    .join("");
+
+  const gpus = system?.gpus || [];
+  if (!gpus.length) {
+    el("gpuTable").innerHTML = `<tr><td colspan="4">No GPU telemetry found.</td></tr>`;
+    return;
+  }
+
+  el("gpuTable").innerHTML = gpus
+    .map((g) => {
+      const util = g.utilization_pct === null || g.utilization_pct === undefined ? "--" : fmtN(g.utilization_pct, 1);
+      const memUsed = g.memory_used_mb === null || g.memory_used_mb === undefined ? "--" : fmtN(g.memory_used_mb, 0);
+      const memTotal = g.memory_total_mb === null || g.memory_total_mb === undefined ? "--" : fmtN(g.memory_total_mb, 0);
+      const temp = g.temperature_c === null || g.temperature_c === undefined ? "--" : fmtN(g.temperature_c, 0);
+
+      return `
+        <tr>
+          <td title="${escapeHtml(g.vendor || "")}">${escapeHtml(g.name || "Unknown GPU")}</td>
+          <td>${escapeHtml(util)}</td>
+          <td>${escapeHtml(memUsed)} / ${escapeHtml(memTotal)}</td>
+          <td>${escapeHtml(temp)}</td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+function renderLatencyTrend(values) {
+  const box = el("latencyTrend");
+  const points = (values || []).slice(-20).map((v) => Number(v || 0));
+
+  if (!points.length) {
+    box.innerHTML = `<span class="mono">No latency trend data.</span>`;
+    return;
+  }
+
+  const max = Math.max(...points, 1);
+  box.innerHTML = points
+    .map((v) => {
+      const h = Math.max(8, Math.round((v / max) * 52));
+      return `<span class="trend-bar" style="height:${h}px" title="${fmtN(v, 2)} ms"></span>`;
+    })
+    .join("");
+}
+
+function renderApiMetrics(data) {
+  const overall = data?.api_metrics?.overall || {};
+  const endpoints = data?.api_metrics?.endpoints || [];
+
+  el("apiSummary").textContent = `${overall.requests || 0} req / ${overall.errors || 0} err / p95 ${fmtN(overall.p95_response_ms, 1)}ms`;
+  renderLatencyTrend(overall.recent_response_ms || []);
+
+  if (!endpoints.length) {
+    el("apiMetricTable").innerHTML = `<tr><td colspan="6">No API metrics yet.</td></tr>`;
+    return;
+  }
+
+  el("apiMetricTable").innerHTML = endpoints
+    .slice(0, 12)
+    .map((ep) => `
+      <tr>
+        <td title="${escapeHtml(ep.endpoint)}">${escapeHtml(String(ep.endpoint).slice(0, 24))}</td>
+        <td>${fmtN(ep.requests, 0)}</td>
+        <td>${fmtN(ep.errors, 0)}</td>
+        <td>${fmtN(ep.avg_ms, 1)}</td>
+        <td>${fmtN(ep.p95_ms, 1)}</td>
+        <td>${fmtN(ep.last_status, 0)}</td>
+      </tr>
+    `)
+    .join("");
+}
+
 function drawMap(profile) {
   const svg = el("meshMap");
 
@@ -213,6 +313,8 @@ function render(data) {
   el("mapMode").textContent = `mode: ${profile}`;
 
   renderKpis(data);
+  renderSystemTelemetry(data);
+  renderApiMetrics(data);
   renderActiveModels(data);
   renderGates(data);
   renderJobs(data);

@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-120`
-- Version: `1.0.0`
+- Version: `1.1.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 - Owner: `DnA AI Project Team`
@@ -59,11 +59,11 @@ This report synthesizes:
 | Multi-agent orchestration | Planner/executor/reviewer with bridge registry | `L4` | Strong baseline; can expand to broader self-routing policies |
 | Self-repair/evolution | Bounded repair cycles + bridge adaptation | `L4` | Safety boundaries exist; evolution is controlled |
 | Memory management | Episodic/procedural flows + maintenance APIs | `L4` | Good structure; further recall quality scoring recommended |
-| Tool autonomy | Router + browser + ingestion + structured evidence | `L4` | Needs tighter runtime guardrails for terminal execution |
+| Tool autonomy | Router + browser + ingestion + structured evidence + terminal policy guardrails | `L4.5` | Policy-enforced allow/block rules with optional token mode |
 | Operator governance | Mode control + queue + resume | `L5` | Clear operational controls |
 | Trading stack | Risk gates + forecast/news integrations + audits | `L3.5` | Strong framework; live readiness still gated by policy |
-| Visualization | Multi-page control center + runtime APIs | `L4` | Compact and role-aligned; can add richer telemetry |
-| Documentation governance | ISO-style controlled docs and revision tracking | `L5` | Strong conformance discipline |
+| Visualization | Multi-page control center + runtime APIs + resource/latency analytics | `L4.5` | Mission view now exposes system and API telemetry |
+| Documentation governance | ISO-style controlled docs and revision tracking + quality gate workflow | `L5` | Strong conformance discipline with CI support |
 
 ## 6. Architectural Strengths
 
@@ -75,10 +75,9 @@ This report synthesizes:
 
 ## 7. Constraints and Gaps
 
-1. Terminal execution endpoint (`/api/terminal`) requires stronger command governance for higher assurance operation.
-2. Full CI quality gate automation is not yet integrated as a mandatory pre-push stage.
-3. Multi-model concurrent execution strategy is documented but can be expanded with hard resource arbitration policies.
-4. Trading capability is robust in framework but still requires formalized live-readiness controls and evidence thresholds.
+1. Multi-model concurrent execution strategy is documented but can be expanded with hard resource arbitration policies.
+2. Telemetry persistence is currently live-view focused; long-horizon trend storage remains to be added.
+3. Trading capability is robust in framework but still requires stronger benchmark evidence volume before Gate-D consideration.
 
 ## 8. Full-Potential Direction (Recommended)
 
@@ -97,10 +96,10 @@ This report synthesizes:
 
 ### 8.2 Suggested Technical Additions
 
-1. Add `scripts/run-quality-audit.ps1` to automate all validation checks from `DOC-100`.
-2. Add lightweight API auth token for control-center mutation endpoints (`/api/settings`, `/api/activate`, `/api/terminal`) when exposed beyond localhost.
-3. Add deterministic smoke-test script for dashboard pages and API contract checks.
-4. Add periodic screenshot regression capture and compare workflow for UI revisions.
+1. Extend `scripts/run-quality-audit.ps1` with deeper API contract assertions and telemetry trend checks.
+2. Enforce token-required mode (`require_token=true`) when control center is exposed beyond localhost.
+3. Add benchmark and readiness report archival pipeline for audit continuity.
+4. Add automated visual diff artifacts in CI for every dashboard-impacting PR.
 
 ## 9. Strategic Recommendation
 
@@ -111,3 +110,4 @@ Use the current build as a stable baseline for phased hardening, not a rewrite c
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-14 | Team   | Initial deep-research scope and capability report with maturity assessment and full-potential roadmap |
+| 1.1.0   | 2026-04-14 | Team   | Updated capability maturity after security/quality/telemetry improvements and revised remaining constraints |

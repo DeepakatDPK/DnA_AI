@@ -1,0 +1,24 @@
+﻿{
+  "schema_version": "1.0.0",
+  "terminal_api": {
+    "enabled": true,
+    "require_token": false,
+    "token_header": "X-DNA-Token",
+    "token_env_var": "DNA_CONTROL_CENTER_TOKEN",
+    "max_timeout_sec": 60,
+    "allow_unlisted_commands": false,
+    "allowed_command_regex": [
+      "^(git\\s+status)$",
+      "^powershell\\s+-ExecutionPolicy\\s+Bypass\\s+-File\\s+scripts\\\\[A-Za-z0-9\\-_.]+\\.ps1(\\s+.*)?$",
+      "^(Get-Date|Get-Location|Get-ChildItem|ls|pwd)(\\s+.*)?$",
+      "^Write-Output\\s+.+$"
+    ],
+    "blocked_command_regex": [
+      "(^|\\s)(Remove-Item|del|rmdir|format|diskpart|shutdown|restart-computer)(\\s|$)",
+      "git\\s+reset\\s+--hard",
+      "git\\s+clean\\s+-fd",
+      "(Invoke-Expression|iex)\\s+",
+      "(curl|Invoke-WebRequest)\\s+.*\\|"
+    ]
+  }
+}

@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.14.0`
+- Version: `1.15.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -187,6 +187,46 @@ Dashboard endpoints:
 3. `http://127.0.0.1:8090/terminal.html`
 4. `http://127.0.0.1:8090/api/status`
 5. `http://127.0.0.1:8090/api/health`
+
+Terminal security policy source:
+
+1. `D:\DnA AI\governance\control-center-terminal-policy.json`
+2. `http://127.0.0.1:8090/api/security`
+
+If token mode is enabled in policy:
+
+1. Set env var `DNA_CONTROL_CENTER_TOKEN`
+2. Send header `X-DNA-Token` with terminal API calls
+
+Quality-gate integration:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-quality-audit.ps1" `
+  -IncludeDashboardSmoke `
+  -FailOnIssues
+```
+
+Git pre-push integration:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\install-git-quality-hook.ps1" -Force
+```
+
+Dashboard regression integration:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\capture-dashboard-revision.ps1" -RevisionTag "candidate"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\compare-dashboard-revisions.ps1" `
+  -BaselineTag "stage-03" `
+  -CandidateTag "candidate" `
+  -AsJson
+```
+
+Live-trading readiness integration:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-live-trading-readiness.ps1" -AsJson
+```
 
 ## 11. Operator Mode and Queue Integration Pattern (Phase 4)
 
@@ -449,3 +489,4 @@ Governance files:
 | 1.12.0  | 2026-04-14 | Team   | Added integration pattern for local visual mission-control dashboard and status endpoints |
 | 1.13.0  | 2026-04-14 | Team   | Added app-style launcher integration and updated dashboard mapping to settings/mission/terminal multi-page control center |
 | 1.14.0  | 2026-04-14 | Team   | Added multi-tab control-center launch option for opening all dashboard pages together in browser workflow |
+| 1.15.0  | 2026-04-14 | Team   | Added terminal-policy security integration, quality-gate automation commands, dashboard regression workflow, and live-trading readiness integration |

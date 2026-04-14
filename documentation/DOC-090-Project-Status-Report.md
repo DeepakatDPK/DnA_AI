@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-090`
-- Version: `1.1.0`
+- Version: `1.2.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 - Owner: `DnA AI Project Team`
@@ -50,6 +50,10 @@ As of `2026-04-14`, the project is in a strong operational state:
    Interactive/supervised/scheduled modes, queue processing, and task resume workflow operational.
 6. Visual Monitoring Interface:
    Local mission-control interface is available as a multi-page control center (`settings`, `mission`, `terminal`) for live status across phases, jobs, mesh, models, and trading.
+7. Quality and Governance Automation:
+   Project now includes `run-quality-audit.ps1`, dashboard smoke testing, pre-push quality hook support, and CI workflow quality gate.
+8. Trading Readiness Controls:
+   Formal live-trading readiness policy and evaluator are now integrated (`DOC-130` + readiness automation script).
 7. Trading Intelligence:
    Strategy + forecast + news merge path active with deterministic gate controls and auditable trade records.
 8. Governance and Promotion:
@@ -102,3 +106,4 @@ Model inventory in `Models\README.md` indicates required core models are downloa
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-14 | Team   | Initial consolidated project status report covering phases, readiness, constraints, and priorities |
 | 1.1.0   | 2026-04-14 | Team   | Updated status report with multi-page control-center monitoring interface state |
+| 1.2.0   | 2026-04-14 | Team   | Added quality-gate automation and live-trading readiness governance state updates |

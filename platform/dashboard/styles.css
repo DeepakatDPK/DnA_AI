@@ -301,14 +301,22 @@ th {
 
 .terminal-input-row {
   display: grid;
-  grid-template-columns: 1fr auto auto auto;
+  grid-template-columns: 1fr 220px 80px auto auto;
   gap: 8px;
   align-items: center;
   margin-bottom: 10px;
 }
 
+.terminal-input-row.quick-row {
+  grid-template-columns: 1fr 220px auto;
+}
+
 #terminalInput,
 #cmdInput {
+  width: 100%;
+}
+
+#tokenInput {
   width: 100%;
 }
 
@@ -410,6 +418,29 @@ th {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.top-gap {
+  margin-top: 10px;
+}
+
+.trend-strip {
+  min-height: 62px;
+  border: 1px solid #e2dccd;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.76);
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 8px;
+  overflow-x: auto;
+}
+
+.trend-bar {
+  width: 10px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, #2cb3a8, #187c74);
+  flex: 0 0 auto;
 }
 
 @keyframes reveal {

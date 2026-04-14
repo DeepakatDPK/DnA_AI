@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-100`
-- Version: `1.0.0`
+- Version: `1.1.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 - Owner: `DnA AI Project Team`
@@ -28,12 +28,12 @@ This audit covered:
 
 | Check | Result |
 |------|--------|
-| PowerShell files parsed | `63` |
+| PowerShell files parsed | `69` |
 | PowerShell parse errors | `0` |
-| JSON files validated | `33` |
+| JSON files validated | `28` |
 | JSON parse errors | `0` |
 | JavaScript syntax check (`settings.js`, `mission.js`, `terminal.js`, `app.js`) | `PASS` |
-| Doc script references scanned | `156` |
+| Doc script references scanned | `176` |
 | Missing script references | `0` |
 
 ### 4.2 Runtime/Interface Validation
@@ -49,7 +49,7 @@ This audit covered:
 | Check | Result |
 |------|--------|
 | High-risk secret patterns scan | `No high-risk patterns found` |
-| TODO/FIXME/HACK markers | `1` marker |
+| TODO/FIXME/HACK markers | `2` markers |
 | Tracked files greater than 5 MB | `0` |
 
 ## 5. Key Findings
@@ -67,6 +67,8 @@ This audit covered:
 |------|--------|--------|
 | Static allowlist originally omitted `terminal.html` and `terminal.js` in dashboard server | Terminal page returned `404` | `Resolved` |
 | Background startup test initially failed because script path with space (`D:\DnA AI`) was not quoted in process arguments | False-negative launcher/smoke test | `Resolved` |
+| Bash hook body used expandable here-string in PowerShell (`&&` parse conflict) | Hook installer parse failure | `Resolved` |
+| Typed list aggregation in audit/readiness scripts caused `Argument types do not match` at result build | Quality/readiness scripts crashed before output | `Resolved` |
 | Edge headless screenshot capture produced fallback task-manager warnings | Noise in logs only | `Accepted (non-blocking)` |
 
 ## 6. Quality Scorecard (Current)
@@ -75,23 +77,25 @@ This audit covered:
 |------|-------------|-----------|
 | Runtime Stability | `4.5` | Core scripts and API smoke checks passed; no parser/config failures |
 | Documentation Quality | `4.4` | Broad coverage and controlled-document format; now includes revision imagery |
-| Security Posture (Local) | `3.9` | No hardcoded secrets detected; terminal API still needs stricter guardrails |
-| Observability | `4.1` | Mission page, status API, and logs are present; deeper telemetry can improve diagnostics |
-| Maintainability | `4.2` | Structured scripts/docs; CI automation not yet enforcing checks |
+| Security Posture (Local) | `4.4` | Terminal API policy now enforced with allowlist/blocklist and optional token mode |
+| Observability | `4.5` | Mission page now includes CPU/GPU/RAM telemetry and API latency/error analytics |
+| Maintainability | `4.6` | Structured scripts/docs plus CI quality workflow and local pre-push hook support |
 
-## 7. Priority Improvements
+## 7. Improvement Status
 
-### 7.1 High Priority
+### 7.1 Completed in this cycle
 
-1. Add API-level safety policy for `/api/terminal` (command allowlist, role gate, or confirmation challenge).
-2. Add automated CI checks for PowerShell parse, JSON validation, JS syntax, and doc-link/script-reference validation.
-3. Add signed release checklist for `trading` runtime mode transitions (`simulate` -> `paper` -> `live`).
+1. Added terminal API policy guardrails with allowlist/blocklist and optional token enforcement.
+2. Added automated quality-gate scripts and CI workflow (`quality-gate.yml`) covering parser/config/syntax/smoke checks.
+3. Added formal live-trading readiness checklist and evaluator (`DOC-130` + `evaluate-live-trading-readiness.ps1`).
+4. Added dashboard snapshot capture + compare automation for UI revision governance.
+5. Added mission telemetry and API latency/error analytics to the live mission view.
 
-### 7.2 Medium Priority
+### 7.2 Remaining Priority Work
 
-1. Add structured telemetry export for mission page (latency, command runtime, error categories).
-2. Add UI regression capture script to generate and diff dashboard screenshots per release.
-3. Add minimal integration tests for `POST /api/settings`, `POST /api/activate`, and `POST /api/terminal`.
+1. Add scheduled persistence of telemetry trends to `runtime/benchmarks/` for longitudinal analysis.
+2. Add deeper API contract tests for mutation paths (`POST /api/settings`, `/api/activate`, `/api/terminal`) under CI.
+3. Add signed operator-approval template linked directly to Gate-D readiness report output.
 
 ### 7.3 Future Expansion
 
@@ -109,3 +113,4 @@ This audit covered:
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-14 | Team   | Initial deep quality audit with validation evidence, resolved issues, and prioritized improvements |
+| 1.1.0   | 2026-04-14 | Team   | Updated with implemented security/quality/telemetry improvements and revised remaining priorities |

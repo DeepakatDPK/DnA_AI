@@ -73,8 +73,9 @@
         <button class="chip" data-cmd="powershell -ExecutionPolicy Bypass -File scripts/get-operator-status.ps1">operator status</button>
         <button class="chip" data-cmd="powershell -ExecutionPolicy Bypass -File scripts/get-neural-mesh-status.ps1">mesh status</button>
       </div>
-      <div class="terminal-input-row">
+      <div class="terminal-input-row quick-row">
         <input id="terminalInput" type="text" placeholder="Type a PowerShell command..." />
+        <input id="terminalTokenInput" type="password" placeholder="API token (optional)" />
         <button id="runCmdBtn" class="btn btn-primary">Run</button>
       </div>
       <pre id="terminalOutput" class="terminal-output">Control center terminal ready.</pre>

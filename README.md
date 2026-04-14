@@ -25,6 +25,7 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - Project quality audit report: `documentation\DOC-100-Project-Quality-Audit-Report.md`
 - Dashboard revision log with images: `documentation\DOC-110-Dashboard-Revision-Log.md`
 - Scope and capability deep research report: `documentation\DOC-120-Scope-and-Capability-Deep-Research-Report.md`
+- Live-trading readiness checklist: `documentation\DOC-130-Live-Trading-Readiness-Checklist.md`
 
 ## Current Runtime Paths
 
@@ -56,6 +57,12 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\run-browser-agent.ps1`
 - `scripts\start-visual-dashboard.ps1`
 - `scripts\launch-control-center.ps1`
+- `scripts\run-dashboard-smoke.ps1`
+- `scripts\run-quality-audit.ps1`
+- `scripts\install-git-quality-hook.ps1`
+- `scripts\capture-dashboard-revision.ps1`
+- `scripts\compare-dashboard-revisions.ps1`
+- `scripts\evaluate-live-trading-readiness.ps1`
 - `scripts\view-tool-log.ps1`
 - `scripts\set-operator-mode.ps1`
 - `scripts\get-operator-status.ps1`
@@ -255,11 +262,36 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\launch-control-cente
 Or double-click:
 
 - `D:\DnA AI\Open llama.cpp Terminal.lnk`
+- Terminal command policy: `D:\DnA AI\governance\control-center-terminal-policy.json`
 
 View tool call logs:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\view-tool-log.ps1" -Last 20
+```
+
+Run quality audit + dashboard smoke:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-quality-audit.ps1" `
+  -IncludeDashboardSmoke `
+  -FailOnIssues
+```
+
+Install local git pre-push quality hook:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\install-git-quality-hook.ps1" -Force
+```
+
+Capture/compare dashboard revisions:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\capture-dashboard-revision.ps1" -RevisionTag "r1"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\compare-dashboard-revisions.ps1" `
+  -BaselineTag "stage-03" `
+  -CandidateTag "r1" `
+  -AsJson
 ```
 
 ## Operator Mode (Phase 4)
@@ -483,4 +515,10 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-platform-benchma
   -OutputFile "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-candidate-profile.ps1" `
   -BenchmarkReport "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
+```
+
+Live-trading readiness evaluation (Gate D checklist):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-live-trading-readiness.ps1" -AsJson
 ```

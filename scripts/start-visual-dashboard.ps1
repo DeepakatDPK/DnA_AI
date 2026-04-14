@@ -8,6 +8,10 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $uiRoot = Join-Path $projectRoot "platform\dashboard"
 $runtimeConfigRoot = Join-Path $projectRoot "runtime\config"
 $controlSettingsPath = Join-Path $runtimeConfigRoot "control-center-settings.json"
+$terminalPolicyPath = Join-Path $projectRoot "governance\control-center-terminal-policy.json"
+
+$script:DashboardStartedAt = Get-Date
+$script:ApiMetricStore = @{}
 
 if (-not (Test-Path -LiteralPath $uiRoot -PathType Container)) {
     Write-Error "Dashboard UI folder not found: $uiRoot"
@@ -91,6 +95,422 @@ function Read-RequestJson {
         return ($raw | ConvertFrom-Json)
     } catch {
         return $null
+    }
+}
+
+function Get-DefaultTerminalPolicy {
+    return [PSCustomObject]@{
+        schema_version = "1.0.0"
+        terminal_api = [PSCustomObject]@{
+            enabled = $true
+            require_token = $false
+            token_header = "X-DNA-Token"
+            token_env_var = "DNA_CONTROL_CENTER_TOKEN"
+            max_timeout_sec = 60
+            allow_unlisted_commands = $false
+            allowed_command_regex = @(
+                "^(git\s+status)$",
+                "^powershell\s+-ExecutionPolicy\s+Bypass\s+-File\s+scripts\\[A-Za-z0-9\\-_.]+\\.ps1(\s+.*)?$",
+                "^(Get-Date|Get-Location|Get-ChildItem|ls|pwd)(\s+.*)?$",
+                "^Write-Output\s+.+$"
+            )
+            blocked_command_regex = @(
+                "(^|\s)(Remove-Item|del|rmdir|format|diskpart|shutdown|restart-computer)(\s|$)",
+                "git\s+reset\s+--hard",
+                "git\s+clean\s+-fd",
+                "(Invoke-Expression|iex)\s+",
+                "(curl|Invoke-WebRequest)\s+.*\|"
+            )
+        }
+    }
+}
+
+function Get-TerminalPolicy {
+    $default = Get-DefaultTerminalPolicy
+
+    if (-not (Test-Path -LiteralPath $terminalPolicyPath -PathType Leaf)) {
+        Write-JsonFile -Path $terminalPolicyPath -Object $default
+        return $default
+    }
+
+    $src = Read-JsonFile -Path $terminalPolicyPath
+    if (-not $src) {
+        return $default
+    }
+
+    $srcApi = $null
+    if ($src -and $src.terminal_api) {
+        $srcApi = $src.terminal_api
+    }
+
+    $allowRegex = @()
+    if ($srcApi -and $srcApi.allowed_command_regex) {
+        $allowRegex = @($srcApi.allowed_command_regex | ForEach-Object { [string]$_ })
+    }
+    if ($allowRegex.Count -eq 0) {
+        $allowRegex = @($default.terminal_api.allowed_command_regex)
+    }
+
+    $blockedRegex = @()
+    if ($srcApi -and $srcApi.blocked_command_regex) {
+        $blockedRegex = @($srcApi.blocked_command_regex | ForEach-Object { [string]$_ })
+    }
+    if ($blockedRegex.Count -eq 0) {
+        $blockedRegex = @($default.terminal_api.blocked_command_regex)
+    }
+
+    return [PSCustomObject]@{
+        schema_version = if ($src.schema_version) { [string]$src.schema_version } else { [string]$default.schema_version }
+        terminal_api = [PSCustomObject]@{
+            enabled = if ($srcApi -and (Test-HasProperty -Object $srcApi -Name "enabled")) { [bool]$srcApi.enabled } else { [bool]$default.terminal_api.enabled }
+            require_token = if ($srcApi -and (Test-HasProperty -Object $srcApi -Name "require_token")) { [bool]$srcApi.require_token } else { [bool]$default.terminal_api.require_token }
+            token_header = if ($srcApi -and $srcApi.token_header) { [string]$srcApi.token_header } else { [string]$default.terminal_api.token_header }
+            token_env_var = if ($srcApi -and $srcApi.token_env_var) { [string]$srcApi.token_env_var } else { [string]$default.terminal_api.token_env_var }
+            max_timeout_sec = if ($srcApi -and (Test-HasProperty -Object $srcApi -Name "max_timeout_sec")) { [int]$srcApi.max_timeout_sec } else { [int]$default.terminal_api.max_timeout_sec }
+            allow_unlisted_commands = if ($srcApi -and (Test-HasProperty -Object $srcApi -Name "allow_unlisted_commands")) { [bool]$srcApi.allow_unlisted_commands } else { [bool]$default.terminal_api.allow_unlisted_commands }
+            allowed_command_regex = $allowRegex
+            blocked_command_regex = $blockedRegex
+        }
+    }
+}
+
+function Get-TerminalSecuritySummary {
+    $policy = Get-TerminalPolicy
+    $api = $policy.terminal_api
+
+    return [PSCustomObject]@{
+        terminal_api_enabled = [bool]$api.enabled
+        require_token = [bool]$api.require_token
+        token_header = [string]$api.token_header
+        token_env_var = [string]$api.token_env_var
+        max_timeout_sec = [int]$api.max_timeout_sec
+        allow_unlisted_commands = [bool]$api.allow_unlisted_commands
+        allowed_pattern_count = @($api.allowed_command_regex).Count
+        blocked_pattern_count = @($api.blocked_command_regex).Count
+    }
+}
+
+function Test-TerminalCommandPolicy {
+    param(
+        [string]$Command,
+        [System.Net.HttpListenerRequest]$Request
+    )
+
+    $policy = Get-TerminalPolicy
+    $api = $policy.terminal_api
+
+    if (-not [bool]$api.enabled) {
+        return [PSCustomObject]@{
+            allowed = $false
+            status_code = 403
+            error = "Terminal API is disabled by policy."
+            max_timeout_sec = [int]$api.max_timeout_sec
+        }
+    }
+
+    if ([bool]$api.require_token) {
+        $headerName = [string]$api.token_header
+        if ([string]::IsNullOrWhiteSpace($headerName)) {
+            $headerName = "X-DNA-Token"
+        }
+
+        $tokenVar = [string]$api.token_env_var
+        $expectedToken = [Environment]::GetEnvironmentVariable($tokenVar)
+        if ([string]::IsNullOrWhiteSpace($expectedToken)) {
+            return [PSCustomObject]@{
+                allowed = $false
+                status_code = 500
+                error = "Terminal API token policy is enabled but token env var '$tokenVar' is not set."
+                max_timeout_sec = [int]$api.max_timeout_sec
+            }
+        }
+
+        $actualToken = [string]$Request.Headers[$headerName]
+        if ($actualToken -ne $expectedToken) {
+            return [PSCustomObject]@{
+                allowed = $false
+                status_code = 401
+                error = "Unauthorized terminal request."
+                max_timeout_sec = [int]$api.max_timeout_sec
+            }
+        }
+    }
+
+    foreach ($pattern in @($api.blocked_command_regex)) {
+        if ([string]::IsNullOrWhiteSpace([string]$pattern)) {
+            continue
+        }
+        try {
+            if ([regex]::IsMatch($Command, [string]$pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)) {
+                return [PSCustomObject]@{
+                    allowed = $false
+                    status_code = 403
+                    error = "Command blocked by terminal policy."
+                    max_timeout_sec = [int]$api.max_timeout_sec
+                }
+            }
+        } catch {
+            continue
+        }
+    }
+
+    if (-not [bool]$api.allow_unlisted_commands) {
+        $matchedAllow = $false
+        foreach ($pattern in @($api.allowed_command_regex)) {
+            if ([string]::IsNullOrWhiteSpace([string]$pattern)) {
+                continue
+            }
+            try {
+                if ([regex]::IsMatch($Command, [string]$pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)) {
+                    $matchedAllow = $true
+                    break
+                }
+            } catch {
+                continue
+            }
+        }
+
+        if (-not $matchedAllow) {
+            return [PSCustomObject]@{
+                allowed = $false
+                status_code = 403
+                error = "Command not in allowed policy set."
+                max_timeout_sec = [int]$api.max_timeout_sec
+            }
+        }
+    }
+
+    return [PSCustomObject]@{
+        allowed = $true
+        status_code = 200
+        error = ""
+        max_timeout_sec = [int]$api.max_timeout_sec
+    }
+}
+
+function Complete-ApiMetric {
+    param(
+        [string]$Endpoint,
+        [System.Diagnostics.Stopwatch]$Stopwatch,
+        [int]$StatusCode
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Endpoint)) {
+        $Endpoint = "unknown"
+    }
+
+    $durationMs = 0.0
+    if ($Stopwatch) {
+        if ($Stopwatch.IsRunning) {
+            $Stopwatch.Stop()
+        }
+        $durationMs = [Math]::Round([double]$Stopwatch.Elapsed.TotalMilliseconds, 2)
+    }
+
+    if (-not $script:ApiMetricStore.ContainsKey($Endpoint)) {
+        $script:ApiMetricStore[$Endpoint] = @{
+            requests = 0
+            total_ms = 0.0
+            errors = 0
+            last_status = 0
+            last_duration_ms = 0.0
+            last_at = ""
+            recent_ms = New-Object System.Collections.Generic.List[double]
+        }
+    }
+
+    $bucket = $script:ApiMetricStore[$Endpoint]
+    $bucket.requests = [int]$bucket.requests + 1
+    $bucket.total_ms = [double]$bucket.total_ms + [double]$durationMs
+    if ($StatusCode -ge 400) {
+        $bucket.errors = [int]$bucket.errors + 1
+    }
+    $bucket.last_status = [int]$StatusCode
+    $bucket.last_duration_ms = [double]$durationMs
+    $bucket.last_at = (Get-Date).ToString("s")
+    $bucket.recent_ms.Add([double]$durationMs)
+    while ($bucket.recent_ms.Count -gt 40) {
+        $bucket.recent_ms.RemoveAt(0)
+    }
+}
+
+function Get-PercentileValue {
+    param(
+        [double[]]$Values,
+        [double]$Percentile
+    )
+
+    if (-not $Values -or $Values.Count -eq 0) {
+        return 0
+    }
+
+    $sorted = @($Values | Sort-Object)
+    $index = [Math]::Ceiling(($Percentile / 100.0) * $sorted.Count) - 1
+    if ($index -lt 0) { $index = 0 }
+    if ($index -ge $sorted.Count) { $index = $sorted.Count - 1 }
+    return [Math]::Round([double]$sorted[$index], 2)
+}
+
+function Get-ApiMetricsSnapshot {
+    $items = @()
+    $totalRequests = 0
+    $totalErrors = 0
+    $allRecent = @()
+
+    foreach ($key in @($script:ApiMetricStore.Keys | Sort-Object)) {
+        $bucket = $script:ApiMetricStore[$key]
+        $recent = @($bucket.recent_ms)
+        $avgMs = 0
+        if ([int]$bucket.requests -gt 0) {
+            $avgMs = [Math]::Round(([double]$bucket.total_ms / [int]$bucket.requests), 2)
+        }
+
+        $p95 = Get-PercentileValue -Values @($recent | ForEach-Object { [double]$_ }) -Percentile 95
+        $recentRounded = @($recent | Select-Object -Last 20 | ForEach-Object { [Math]::Round([double]$_, 2) })
+
+        $items += [PSCustomObject]@{
+            endpoint = [string]$key
+            requests = [int]$bucket.requests
+            errors = [int]$bucket.errors
+            avg_ms = $avgMs
+            p95_ms = $p95
+            last_status = [int]$bucket.last_status
+            last_duration_ms = [Math]::Round([double]$bucket.last_duration_ms, 2)
+            last_at = [string]$bucket.last_at
+            recent_ms = $recentRounded
+        }
+
+        $totalRequests += [int]$bucket.requests
+        $totalErrors += [int]$bucket.errors
+        $allRecent += $recent
+    }
+
+    $overallAvg = 0
+    if ($allRecent.Count -gt 0) {
+        $overallAvg = [Math]::Round((($allRecent | Measure-Object -Average).Average), 2)
+    }
+
+    return [PSCustomObject]@{
+        overall = [PSCustomObject]@{
+            requests = $totalRequests
+            errors = $totalErrors
+            error_rate_pct = if ($totalRequests -gt 0) { [Math]::Round((100.0 * $totalErrors / $totalRequests), 2) } else { 0 }
+            avg_response_ms = $overallAvg
+            p95_response_ms = Get-PercentileValue -Values @($allRecent | ForEach-Object { [double]$_ }) -Percentile 95
+            recent_response_ms = @($allRecent | Select-Object -Last 20 | ForEach-Object { [Math]::Round([double]$_, 2) })
+        }
+        endpoints = @($items)
+    }
+}
+
+function Get-SystemTelemetry {
+    $cpuPct = 0.0
+    try {
+        $cpuVals = @(
+            Get-CimInstance -ClassName Win32_Processor -ErrorAction Stop |
+            ForEach-Object { [double]$_.LoadPercentage }
+        )
+        if ($cpuVals.Count -gt 0) {
+            $cpuPct = [Math]::Round((($cpuVals | Measure-Object -Average).Average), 2)
+        }
+    } catch {
+        $cpuPct = 0.0
+    }
+
+    $memTotalGb = 0.0
+    $memFreeGb = 0.0
+    try {
+        $os = Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop
+        $memTotalGb = [Math]::Round(([double]$os.TotalVisibleMemorySize / 1MB), 2)
+        $memFreeGb = [Math]::Round(([double]$os.FreePhysicalMemory / 1MB), 2)
+    } catch {
+        $memTotalGb = 0.0
+        $memFreeGb = 0.0
+    }
+    $memUsedGb = [Math]::Round(($memTotalGb - $memFreeGb), 2)
+    if ($memUsedGb -lt 0) { $memUsedGb = 0 }
+    $memPct = 0.0
+    if ($memTotalGb -gt 0) {
+        $memPct = [Math]::Round((100.0 * $memUsedGb / $memTotalGb), 2)
+    }
+
+    $gpus = @()
+    try {
+        $nvidiaRaw = & nvidia-smi --query-gpu=name,utilization.gpu,memory.total,memory.used,temperature.gpu --format=csv,noheader,nounits 2>$null
+        if ($LASTEXITCODE -eq 0 -and $nvidiaRaw) {
+            foreach ($line in @($nvidiaRaw)) {
+                $parts = @($line -split "," | ForEach-Object { $_.Trim() })
+                if ($parts.Count -lt 5) { continue }
+                $gpus += [PSCustomObject]@{
+                    name = [string]$parts[0]
+                    vendor = "NVIDIA"
+                    utilization_pct = if ($parts[1] -match '^\d+(\.\d+)?$') { [double]$parts[1] } else { $null }
+                    memory_total_mb = if ($parts[2] -match '^\d+(\.\d+)?$') { [double]$parts[2] } else { $null }
+                    memory_used_mb = if ($parts[3] -match '^\d+(\.\d+)?$') { [double]$parts[3] } else { $null }
+                    temperature_c = if ($parts[4] -match '^\d+(\.\d+)?$') { [double]$parts[4] } else { $null }
+                }
+            }
+        }
+    } catch {
+        # Fallback only.
+    }
+
+    try {
+        $controllers = @(Get-CimInstance -ClassName Win32_VideoController -ErrorAction SilentlyContinue)
+        foreach ($ctrl in $controllers) {
+            $name = [string]$ctrl.Name
+            if ([string]::IsNullOrWhiteSpace($name)) { continue }
+            $already = @($gpus | Where-Object { [string]$_.name -eq $name }).Count -gt 0
+            if ($already) { continue }
+
+            $vendor = "Unknown"
+            if ($name -match "NVIDIA") { $vendor = "NVIDIA" }
+            elseif ($name -match "AMD|Radeon") { $vendor = "AMD" }
+            elseif ($name -match "Intel") { $vendor = "Intel" }
+
+            $memTotalMb = $null
+            try {
+                if ($ctrl.AdapterRAM -ne $null -and [double]$ctrl.AdapterRAM -gt 0) {
+                    $memTotalMb = [Math]::Round(([double]$ctrl.AdapterRAM / 1MB), 2)
+                }
+            } catch {
+                $memTotalMb = $null
+            }
+
+            $gpus += [PSCustomObject]@{
+                name = $name
+                vendor = $vendor
+                utilization_pct = $null
+                memory_total_mb = $memTotalMb
+                memory_used_mb = $null
+                temperature_c = $null
+            }
+        }
+    } catch {
+        # Ignore controller fallback errors.
+    }
+
+    $gpuUtilVals = @(
+        $gpus |
+        Where-Object { $_.utilization_pct -ne $null } |
+        ForEach-Object { [double]$_.utilization_pct }
+    )
+    $gpuOverall = 0.0
+    if ($gpuUtilVals.Count -gt 0) {
+        $gpuOverall = [Math]::Round((($gpuUtilVals | Measure-Object -Average).Average), 2)
+    }
+
+    return [PSCustomObject]@{
+        captured_at = (Get-Date).ToString("s")
+        cpu_percent = $cpuPct
+        memory = [PSCustomObject]@{
+            total_gb = $memTotalGb
+            used_gb = $memUsedGb
+            free_gb = $memFreeGb
+            used_percent = $memPct
+        }
+        gpu_overall_percent = $gpuOverall
+        gpus = @($gpus)
     }
 }
 
@@ -637,6 +1057,7 @@ function Get-StatusPayload {
     $control = Get-ControlCenterSettings
     return [PSCustomObject]@{
         generated_at = (Get-Date).ToString("s")
+        uptime_sec = [int]((Get-Date) - $script:DashboardStartedAt).TotalSeconds
         project_root = $projectRoot
         git = Get-GitSnapshot
         operator_mode = Get-OperatorMode
@@ -647,6 +1068,9 @@ function Get-StatusPayload {
         models = Get-ModelSnapshot
         trading = Get-TradingSnapshot
         control = $control
+        security = Get-TerminalSecuritySummary
+        system = Get-SystemTelemetry
+        api_metrics = Get-ApiMetricsSnapshot
     }
 }
 
@@ -734,82 +1158,134 @@ try {
         if ([string]::IsNullOrWhiteSpace($path)) {
             $path = "settings.html"
         }
+        $requestSw = [System.Diagnostics.Stopwatch]::StartNew()
 
-        if ($path -ieq "api/health") {
-            Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ status = "ok" })
-            continue
-        }
-
-        if ($path -ieq "api/status") {
-            Write-ResponseJson -Response $response -Object (Get-StatusPayload)
-            continue
-        }
-
-        if ($path -ieq "api/settings") {
-            if ($request.HttpMethod -ieq "GET") {
-                Write-ResponseJson -Response $response -Object (Get-ControlCenterSettings)
+        try {
+            if ($path -ieq "api/health") {
+                Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ status = "ok" })
+                Complete-ApiMetric -Endpoint "api/health" -Stopwatch $requestSw -StatusCode 200
                 continue
             }
-            if ($request.HttpMethod -ieq "POST") {
+
+            if ($path -ieq "api/status") {
+                Write-ResponseJson -Response $response -Object (Get-StatusPayload)
+                Complete-ApiMetric -Endpoint "api/status" -Stopwatch $requestSw -StatusCode 200
+                continue
+            }
+
+            if ($path -ieq "api/security") {
+                Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ security = Get-TerminalSecuritySummary })
+                Complete-ApiMetric -Endpoint "api/security" -Stopwatch $requestSw -StatusCode 200
+                continue
+            }
+
+            if ($path -ieq "api/settings") {
+                if ($request.HttpMethod -ieq "GET") {
+                    Write-ResponseJson -Response $response -Object (Get-ControlCenterSettings)
+                    Complete-ApiMetric -Endpoint "api/settings:get" -Stopwatch $requestSw -StatusCode 200
+                    continue
+                }
+                if ($request.HttpMethod -ieq "POST") {
+                    $incoming = Read-RequestJson -Request $request
+                    $saved = Save-ControlCenterSettings -Incoming $incoming
+                    Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $true; settings = $saved })
+                    Complete-ApiMetric -Endpoint "api/settings:post" -Stopwatch $requestSw -StatusCode 200
+                    continue
+                }
+
+                Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $false; error = "Method Not Allowed" }) -StatusCode 405
+                Complete-ApiMetric -Endpoint "api/settings" -Stopwatch $requestSw -StatusCode 405
+                continue
+            }
+
+            if ($path -ieq "api/activate") {
+                if ($request.HttpMethod -ine "POST") {
+                    Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $false; error = "Method Not Allowed" }) -StatusCode 405
+                    Complete-ApiMetric -Endpoint "api/activate" -Stopwatch $requestSw -StatusCode 405
+                    continue
+                }
+
                 $incoming = Read-RequestJson -Request $request
-                $saved = Save-ControlCenterSettings -Incoming $incoming
-                Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $true; settings = $saved })
+                $payload = [PSCustomObject]@{
+                    active_profile = if ($incoming -and $incoming.active_profile) { [string]$incoming.active_profile } else { "interaction" }
+                    mission_active = $true
+                    activated_at = (Get-Date).ToString("s")
+                    models = if ($incoming -and $incoming.models) { @($incoming.models) } else { @() }
+                }
+
+                $saved = Save-ControlCenterSettings -Incoming $payload
+                $missionUrl = "/mission.html?profile=$($saved.active_profile)"
+                Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $true; active_profile = $saved.active_profile; mission_url = $missionUrl; settings = $saved })
+                Complete-ApiMetric -Endpoint "api/activate" -Stopwatch $requestSw -StatusCode 200
                 continue
             }
 
-            Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $false; error = "Method Not Allowed" }) -StatusCode 405
-            continue
-        }
+            if ($path -ieq "api/terminal") {
+                if ($request.HttpMethod -ine "POST") {
+                    Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $false; error = "Method Not Allowed" }) -StatusCode 405
+                    Complete-ApiMetric -Endpoint "api/terminal" -Stopwatch $requestSw -StatusCode 405
+                    continue
+                }
 
-        if ($path -ieq "api/activate") {
-            if ($request.HttpMethod -ine "POST") {
-                Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $false; error = "Method Not Allowed" }) -StatusCode 405
+                $incoming = Read-RequestJson -Request $request
+                $command = ""
+                $timeoutSec = 20
+
+                if ($incoming -and $incoming.command) {
+                    $command = [string]$incoming.command
+                }
+                if ($incoming -and (Test-HasProperty -Object $incoming -Name "timeout_sec")) {
+                    try { $timeoutSec = [int]$incoming.timeout_sec } catch { $timeoutSec = 20 }
+                }
+
+                $decision = Test-TerminalCommandPolicy -Command $command -Request $request
+                if (-not $decision.allowed) {
+                    Write-ResponseJson -Response $response -Object ([PSCustomObject]@{
+                        ok = $false
+                        error = $decision.error
+                        security = Get-TerminalSecuritySummary
+                    }) -StatusCode ([int]$decision.status_code)
+                    Complete-ApiMetric -Endpoint "api/terminal" -Stopwatch $requestSw -StatusCode ([int]$decision.status_code)
+                    continue
+                }
+
+                $maxTimeout = [int]$decision.max_timeout_sec
+                if ($maxTimeout -lt 1) { $maxTimeout = 1 }
+                if ($timeoutSec -gt $maxTimeout) {
+                    $timeoutSec = $maxTimeout
+                }
+
+                $result = Invoke-TerminalCommand -Command $command -TimeoutSec $timeoutSec
+                Write-ResponseJson -Response $response -Object ([PSCustomObject]@{
+                    ok = $true
+                    result = $result
+                    security = Get-TerminalSecuritySummary
+                })
+                Complete-ApiMetric -Endpoint "api/terminal" -Stopwatch $requestSw -StatusCode 200
                 continue
             }
 
-            $incoming = Read-RequestJson -Request $request
-            $payload = [PSCustomObject]@{
-                active_profile = if ($incoming -and $incoming.active_profile) { [string]$incoming.active_profile } else { "interaction" }
-                mission_active = $true
-                activated_at = (Get-Date).ToString("s")
-                models = if ($incoming -and $incoming.models) { @($incoming.models) } else { @() }
-            }
-
-            $saved = Save-ControlCenterSettings -Incoming $payload
-            $missionUrl = "/mission.html?profile=$($saved.active_profile)"
-            Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $true; active_profile = $saved.active_profile; mission_url = $missionUrl; settings = $saved })
-            continue
-        }
-
-        if ($path -ieq "api/terminal") {
-            if ($request.HttpMethod -ine "POST") {
-                Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $false; error = "Method Not Allowed" }) -StatusCode 405
+            if ($path -in @("index.html", "settings.html", "mission.html", "terminal.html", "styles.css", "settings.js", "mission.js", "terminal.js", "app.js")) {
+                $filePath = Join-Path $uiRoot $path
+                Write-ResponseFile -Response $response -Path $filePath
+                Complete-ApiMetric -Endpoint "static/$path" -Stopwatch $requestSw -StatusCode 200
                 continue
             }
 
-            $incoming = Read-RequestJson -Request $request
-            $command = ""
-            $timeoutSec = 20
-
-            if ($incoming -and $incoming.command) {
-                $command = [string]$incoming.command
+            Write-ResponseText -Response $response -Body "Not Found" -StatusCode 404
+            Complete-ApiMetric -Endpoint "404" -Stopwatch $requestSw -StatusCode 404
+        } catch {
+            try {
+                Write-ResponseJson -Response $response -Object ([PSCustomObject]@{
+                    ok = $false
+                    error = $_.Exception.Message
+                }) -StatusCode 500
+            } catch {
+                # response might already be closed
             }
-            if ($incoming -and (Test-HasProperty -Object $incoming -Name "timeout_sec")) {
-                try { $timeoutSec = [int]$incoming.timeout_sec } catch { $timeoutSec = 20 }
-            }
 
-            $result = Invoke-TerminalCommand -Command $command -TimeoutSec $timeoutSec
-            Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $true; result = $result })
-            continue
+            Complete-ApiMetric -Endpoint "internal-error" -Stopwatch $requestSw -StatusCode 500
         }
-
-        if ($path -in @("index.html", "settings.html", "mission.html", "terminal.html", "styles.css", "settings.js", "mission.js", "terminal.js", "app.js")) {
-            $filePath = Join-Path $uiRoot $path
-            Write-ResponseFile -Response $response -Path $filePath
-            continue
-        }
-
-        Write-ResponseText -Response $response -Body "Not Found" -StatusCode 404
     }
 } finally {
     if ($listener.IsListening) {

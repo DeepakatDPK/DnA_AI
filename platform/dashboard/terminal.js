@@ -1,5 +1,20 @@
 ﻿const el = (id) => document.getElementById(id);
 
+const TOKEN_STORAGE_KEY = "dna_control_center_token";
+
+function getTerminalToken() {
+  return (el("tokenInput")?.value || "").trim();
+}
+
+function getHeaders() {
+  const headers = { "Content-Type": "application/json" };
+  const token = getTerminalToken();
+  if (token) {
+    headers["X-DNA-Token"] = token;
+  }
+  return headers;
+}
+
 function appendOut(text) {
   const node = el("cmdOutput");
   node.textContent += `\n${text}`;
@@ -16,12 +31,15 @@ async function runCommand(command) {
   try {
     const res = await fetch("/api/terminal", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getHeaders(),
       body: JSON.stringify({ command, timeout_sec: timeoutSec }),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const out = await res.json();
+    if (!res.ok || !out.ok) {
+      throw new Error(out.error || `HTTP ${res.status}`);
+    }
+
     const result = out.result || {};
 
     if (result.stdout) appendOut(result.stdout.trimEnd());
@@ -36,6 +54,20 @@ async function runCommand(command) {
 }
 
 function wire() {
+  const savedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (savedToken) {
+    el("tokenInput").value = savedToken;
+  }
+
+  el("tokenInput").addEventListener("change", () => {
+    const token = getTerminalToken();
+    if (token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  });
+
   el("runBtn").addEventListener("click", () => runCommand(el("cmdInput").value));
   el("clearBtn").addEventListener("click", () => {
     el("cmdOutput").textContent = "DnA AI terminal ready.";

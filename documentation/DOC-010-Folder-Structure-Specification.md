@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-010`
-- Version: `1.17.0`
+- Version: `1.18.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -23,7 +23,9 @@ D:\DnA AI
 |-- Open llama.cpp Terminal.lnk
 |-- README.md
 |-- .github\
-|   `-- pull_request_template.md
+|   |-- pull_request_template.md
+|   `-- workflows\
+|       `-- quality-gate.yml
 |-- documentation\
 |   |-- README.md
 |   |-- DOC-001-Document-Control.md
@@ -39,6 +41,7 @@ D:\DnA AI
 |   |-- DOC-100-Project-Quality-Audit-Report.md
 |   |-- DOC-110-Dashboard-Revision-Log.md
 |   |-- DOC-120-Scope-and-Capability-Deep-Research-Report.md
+|   |-- DOC-130-Live-Trading-Readiness-Checklist.md
 |   `-- assets\
 |       `-- dashboard-revisions\
 |           |-- 2026-04-14-stage-01-settings.png
@@ -125,6 +128,12 @@ D:\DnA AI
 |   |-- new-agent-worktree.ps1
 |   |-- start-local-server.ps1
 |   |-- launch-control-center.ps1
+|   |-- run-dashboard-smoke.ps1
+|   |-- run-quality-audit.ps1
+|   |-- install-git-quality-hook.ps1
+|   |-- capture-dashboard-revision.ps1
+|   |-- compare-dashboard-revisions.ps1
+|   |-- evaluate-live-trading-readiness.ps1
 |   `-- start-visual-dashboard.ps1
 |-- agents\
 |   |-- orchestrator\
@@ -189,7 +198,9 @@ D:\DnA AI
 |-- governance\
 |   |-- README.md
 |   |-- autonomous-pr-policy.json
-|   `-- candidate-promotion-policy.json
+|   |-- candidate-promotion-policy.json
+|   |-- control-center-terminal-policy.json
+|   `-- live-trading-readiness-policy.json
 |-- trading\
 |   |-- README.md
 |   |-- config\
@@ -265,6 +276,9 @@ D:\DnA AI
 22. `governance\candidate-promotion-policy.json` governs benchmark-based candidate promotion decisions.
 23. Root README must always link current document set.
 24. `agents\orchestrator\multi-model-neural-mesh-policy.json` defines role-model mapping, bridge adaptation controls, and bounded self-repair/evolution settings.
+25. `.github\workflows\quality-gate.yml` defines CI-level quality checks for push and PR validation.
+26. `governance\control-center-terminal-policy.json` governs `/api/terminal` command safety policy.
+27. `governance\live-trading-readiness-policy.json` governs Gate-D unlock readiness thresholds.
 
 ## 6. Naming Conventions
 
@@ -303,3 +317,4 @@ A project state is considered conformant when:
 | 1.15.0  | 2026-04-14 | Team   | Added visual dashboard interface assets and local dashboard server script |
 | 1.16.0  | 2026-04-14 | Team   | Expanded control-center structure to multi-page settings/mission/terminal UI and added launcher script |
 | 1.17.0  | 2026-04-14 | Team   | Added quality/scope/dashboard-revision documentation set and dashboard screenshot asset paths |
+| 1.18.0  | 2026-04-14 | Team   | Added quality-gate workflow/scripts, terminal security policy file, live-trading readiness policy/script, and DOC-130 checklist |

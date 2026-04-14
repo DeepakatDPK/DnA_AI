@@ -1,0 +1,19 @@
+﻿{
+  "schema_version": "1.0.0",
+  "effective_date": "2026-04-14",
+  "requirements": {
+    "required_gate_status": {
+      "Gate A": "passed",
+      "Gate B": "passed",
+      "Gate C": "passed",
+      "Gate D": "locked"
+    },
+    "min_paper_trades": 10,
+    "max_paper_fail_ratio": 0.35,
+    "max_benchmark_age_days": 7,
+    "min_benchmark_runs": 5,
+    "min_review_approval_ratio": 0.6,
+    "min_avg_token_reduction_pct": 20,
+    "require_kill_switch_clear": true
+  }
+}

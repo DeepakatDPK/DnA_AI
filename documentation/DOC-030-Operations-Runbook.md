@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.17.0`
+- Version: `1.18.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -48,6 +48,9 @@ Phase 3 tooling and browser scripts:
 - `D:\DnA AI\scripts\run-browser-agent.ps1`
 - `D:\DnA AI\scripts\start-visual-dashboard.ps1`
 - `D:\DnA AI\scripts\launch-control-center.ps1`
+- `D:\DnA AI\scripts\run-dashboard-smoke.ps1`
+- `D:\DnA AI\scripts\capture-dashboard-revision.ps1`
+- `D:\DnA AI\scripts\compare-dashboard-revisions.ps1`
 - `D:\DnA AI\scripts\view-tool-log.ps1`
 
 Phase 4 operator mode and recovery scripts:
@@ -101,6 +104,9 @@ Phase 8 neural-mesh, persona, news, and benchmark scripts:
 - `D:\DnA AI\scripts\add-news-event.ps1`
 - `D:\DnA AI\scripts\run-platform-benchmarks.ps1`
 - `D:\DnA AI\scripts\evaluate-candidate-profile.ps1`
+- `D:\DnA AI\scripts\run-quality-audit.ps1`
+- `D:\DnA AI\scripts\install-git-quality-hook.ps1`
+- `D:\DnA AI\scripts\evaluate-live-trading-readiness.ps1`
 
 Launchers:
 
@@ -593,6 +599,37 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-candidate-p
   -BenchmarkReport "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
 ```
 
+### 14.3 Run full quality gate checks (project-wide)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-quality-audit.ps1" `
+  -IncludeDashboardSmoke `
+  -FailOnIssues `
+  -OutputFile "D:\DnA AI\runtime\benchmarks\quality-audit-latest.json"
+```
+
+### 14.4 Install local git pre-push quality hook
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\install-git-quality-hook.ps1" -Force
+```
+
+### 14.5 Dashboard regression snapshots and compare flow
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\capture-dashboard-revision.ps1" -RevisionTag "candidate"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\compare-dashboard-revisions.ps1" `
+  -BaselineTag "stage-03" `
+  -CandidateTag "candidate" `
+  -AsJson
+```
+
+### 14.6 Evaluate live-trading readiness (Gate D checklist)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-live-trading-readiness.ps1" -AsJson
+```
+
 ## 15. Health and Troubleshooting
 
 1. Tool not detected:
@@ -607,6 +644,9 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-candidate-p
    - Run `run-forecast-signal.ps1 -Provider tirex -FallbackProvider tirex -AsJson` to view runtime error details.
    - Run `install-forecast-models.ps1 -IncludeMoirai` to refresh local forecast model files in `Models\`.
    - If `torch`/`tirex-ts` is missing, keep fallback set to `baseline`.
+6. Terminal command rejected:
+   - Review `governance\control-center-terminal-policy.json` allow/block regex settings.
+   - For token-enabled mode, set env var `DNA_CONTROL_CENTER_TOKEN` and send `X-DNA-Token` header from UI/API calls.
 
 ## 16. Runbook Controls
 
@@ -636,3 +676,4 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-candidate-p
 | 1.15.0  | 2026-04-14 | Team   | Added visual dashboard launch operation for live project/runtime monitoring |
 | 1.16.0  | 2026-04-14 | Team   | Added control-center launcher operation and documented multi-page settings/mission/terminal endpoints |
 | 1.17.0  | 2026-04-14 | Team   | Added multi-tab launcher operation (`-OpenAllTabs`) for opening settings, mission, and terminal pages together |
+| 1.18.0  | 2026-04-14 | Team   | Added quality-gate automation operations, dashboard regression capture/compare flow, terminal-policy troubleshooting, and live-trading readiness evaluation runbook steps |

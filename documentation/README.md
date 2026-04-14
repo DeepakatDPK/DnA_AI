@@ -49,7 +49,10 @@
 13. `DOC-120-Scope-and-Capability-Deep-Research-Report.md`  
     Deep research report on project scope, capability maturity, constraints, and strategic roadmap.
 
-14. `..\Models\README.md`  
+14. `DOC-130-Live-Trading-Readiness-Checklist.md`  
+    Formal gate-unlock checklist and readiness evaluation workflow for live trading.
+
+15. `..\Models\README.md`  
     Live model registry for status and capability tracking.
 
 ## Rule

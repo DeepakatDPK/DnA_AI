@@ -43,6 +43,61 @@
       <div id="kpiGrid" class="kpi-grid"></div>
     </section>
 
+    <section class="panel two-col">
+      <div>
+        <div class="panel-head">
+          <h2>System Telemetry</h2>
+          <span class="mono" id="telemetryTime">--</span>
+        </div>
+        <div class="table-wrap compact">
+          <table>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody id="systemTable"></tbody>
+          </table>
+        </div>
+        <div class="table-wrap compact top-gap">
+          <table>
+            <thead>
+              <tr>
+                <th>GPU</th>
+                <th>Util %</th>
+                <th>Mem Used / Total MB</th>
+                <th>Temp C</th>
+              </tr>
+            </thead>
+            <tbody id="gpuTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="panel-head">
+          <h2>API Analytics</h2>
+          <span class="mono" id="apiSummary">--</span>
+        </div>
+        <div id="latencyTrend" class="trend-strip"></div>
+        <div class="table-wrap compact top-gap">
+          <table>
+            <thead>
+              <tr>
+                <th>Endpoint</th>
+                <th>Req</th>
+                <th>Err</th>
+                <th>Avg ms</th>
+                <th>P95 ms</th>
+                <th>Last</th>
+              </tr>
+            </thead>
+            <tbody id="apiMetricTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <section class="panel">
       <div class="panel-head">
         <h2>Interconnection Map</h2>
