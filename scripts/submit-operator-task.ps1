@@ -4,7 +4,11 @@ param(
     [ValidateSet("simulate", "local-server")]
     [string]$ExecutionMode = "simulate",
     [string]$ApiBaseUrl = "http://127.0.0.1:8080/v1",
-    [string]$ModelAlias = "local-llm"
+    [string]$ModelAlias = "local-llm",
+    [switch]$EnableRepair,
+    [int]$MaxRepairCycles = 3,
+    [ValidateSet("conservative", "balanced", "aggressive")]
+    [string]$Persona = "balanced"
 )
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -33,6 +37,9 @@ $item = [PSCustomObject]@{
     execution_mode = $ExecutionMode
     api_base_url = $ApiBaseUrl
     model_alias = $ModelAlias
+    enable_repair = [bool]$EnableRepair
+    max_repair_cycles = [int]$MaxRepairCycles
+    persona = $Persona
     status = "queued"
     submitted_at = (Get-Date).ToString("s")
     run_job_id = ""

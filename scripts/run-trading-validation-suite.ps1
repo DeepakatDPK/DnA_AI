@@ -1,6 +1,7 @@
 ﻿param(
     [string]$DataFile = "",
-    [switch]$DisableForecastForValidation = $true
+    [switch]$DisableForecastForValidation = $true,
+    [switch]$DisableNewsForValidation = $true
 )
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -22,6 +23,9 @@ if (-not (Test-Path -LiteralPath $DataFile -PathType Leaf)) {
 $cycleSplat = @{}
 if ($DisableForecastForValidation) {
     $cycleSplat.DisableForecast = $true
+}
+if ($DisableNewsForValidation) {
+    $cycleSplat.DisableNews = $true
 }
 
 & $cycleScript -DataFile $DataFile -Mode sim -ResetState -UpdateGate @cycleSplat

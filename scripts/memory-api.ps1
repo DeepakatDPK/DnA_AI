@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("add", "search", "recent", "stats")]
+    [ValidateSet("add", "search", "recent", "stats", "maintain", "promote")]
     [string]$Action = "stats",
     [string]$Task = "",
     [string]$Content = "",
@@ -44,12 +44,22 @@ switch ($Action) {
             Write-Error "Action 'search' requires -Query."
             exit 1
         }
-        $context = Get-RelevantMemoryContext -EpisodicFile $memoryPaths.EpisodicFile -TaskQuery $Query -TopK $TopK -MaxChars 2200
+        $context = Get-RelevantMemoryContext -EpisodicFile $memoryPaths.EpisodicFile -ProceduralFile $memoryPaths.ProceduralFile -TaskQuery $Query -TopK $TopK -MaxChars 2200
         if ([string]::IsNullOrWhiteSpace($context)) {
             Write-Host "(no relevant memory entries)"
         } else {
             Write-Host $context
         }
+        break
+    }
+    "maintain" {
+        $maintenance = Invoke-MemoryMaintenance -EpisodicFile $memoryPaths.EpisodicFile -CompressionIndexFile $memoryPaths.CompressionIndexFile
+        $maintenance | ConvertTo-Json -Depth 8
+        break
+    }
+    "promote" {
+        $promotion = Promote-ProceduralPatterns -EpisodicFile $memoryPaths.EpisodicFile -ProceduralFile $memoryPaths.ProceduralFile -MinTaskOccurrences 2
+        $promotion | ConvertTo-Json -Depth 8
         break
     }
     "recent" {
@@ -82,7 +92,10 @@ switch ($Action) {
         [PSCustomObject]@{
             memory_root = $memoryRoot
             episodic_file = $memoryPaths.EpisodicFile
+            procedural_file = $memoryPaths.ProceduralFile
+            compression_index = $memoryPaths.CompressionIndexFile
             episodic_entries = @($entries).Count
+            procedural_entries = @(Get-ProceduralEntries -ProceduralFile $memoryPaths.ProceduralFile).Count
             recent_entries = $recentCount
         } | Format-List
         break

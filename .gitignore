@@ -26,9 +26,12 @@ runtime/events/*
 !runtime/events/pr-requests/
 runtime/events/pr-requests/*
 !runtime/events/pr-requests/.gitkeep
+runtime/benchmarks/*
+!runtime/benchmarks/.gitkeep
 
 # Trading runtime artifacts
 trading/data/*.csv
+trading/data/*.jsonl
 trading/audit/*
 trading/config/KILL_SWITCH
 !trading/data/.gitkeep

@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-080`
-- Version: `1.0.0`
+- Version: `1.1.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 - Owner: `DnA AI Project Team`
@@ -228,6 +228,25 @@ Exit criteria:
 1. Every promotion has benchmark evidence
 2. Regression failures trigger automatic rollback
 
+### 6.8 Implementation Completion Snapshot (2026-04-14)
+
+Status against workstreams:
+
+1. Workstream A (`Neural Mesh Runtime`): implemented  
+   Delivered `mesh-runtime.psm1`, role-model routing, bridge registry persistence, and bridge-decision audit logs.
+2. Workstream B (`Strategic Planning + Code Repair`): implemented  
+   Delivered bounded repair cycles in orchestrator with repair telemetry and reviewer-driven pass/fail gate.
+3. Workstream C (`Memory Compression and Retrieval`): implemented  
+   Delivered procedural memory and compression index maintenance/promote flows.
+4. Workstream D (`Visual + Browser Intelligence`): implemented baseline  
+   Delivered structured evidence output (`extracted_facts`, `risk_flags`, `confidence`) in browser-agent flow.
+5. Workstream E (`News Scalper and Trading Intelligence`): implemented  
+   Delivered news module, policy file, event append utility, and trading-cycle news merge/veto path.
+6. Workstream F (`Persona Controller`): implemented  
+   Delivered runtime persona profile controls and persona-aware orchestration/trading behavior.
+7. Workstream G (`Evaluation, Benchmarking, and Release Governance`): implemented baseline  
+   Delivered benchmark report generator, candidate-promotion policy, and candidate evaluator command.
+
 ## 7. Phase Timeline (Recommended)
 
 1. Phase P8.1 (Week 1-2):
@@ -275,16 +294,17 @@ Exit criteria:
 4. Add nightly synthetic regression tasks to train bridge selection reliability.
 5. Reserve live trading progression for a separate `Gate E` (post-Gate D probation window).
 
-## 11. Immediate Next Actions (Execution Queue)
+## 11. Post-Baseline Next Actions (Optimization Queue)
 
-1. Implement per-role model routing in orchestrator runtime.
-2. Create bridge registry runtime artifacts and logging.
-3. Add bounded repair pipeline with rollback.
-4. Add persona runtime config and mode switch command.
-5. Add `DOC-050` release checklist updates for candidate promotion/rollback.
+1. Improve reviewer pass-rate calibration to reduce unnecessary repair retries in simulate mode.
+2. Add richer visual evidence extraction beyond first-page text (image/table metadata and source citation fields).
+3. Expand benchmark task pool and enforce minimum run-count policy before any profile promotion.
+4. Add automated rollback execution script that consumes promotion-evaluation outputs.
+5. Track KPI trends weekly (`task success`, `token reduction`, `bridge precision`) and tune thresholds.
 
 ## 12. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-14 | Team   | Initial full-potential upgrade roadmap with phased execution, KPI gates, and architecture suggestions |
+| 1.1.0   | 2026-04-14 | Team   | Added implementation-completion snapshot and shifted immediate queue to post-baseline optimization priorities |

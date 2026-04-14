@@ -6,6 +6,7 @@
     [switch]$UpdateGate,
     [switch]$ResetState,
     [switch]$DisableForecast,
+    [switch]$DisableNews,
     [ValidateSet("baseline", "tirex", "moirai")]
     [string]$ForecastProvider = ""
 )
@@ -20,7 +21,11 @@ $adapterModule = Join-Path $projectRoot "trading\mt5\adapter.psm1"
 $strategyFile = Join-Path $projectRoot "trading\strategies\xauusd-signal.ps1"
 $policyPath = Join-Path $projectRoot "trading\config\risk-policy.json"
 $forecastPolicyPath = Join-Path $projectRoot "trading\config\forecast-policy.json"
+$newsPolicyPath = Join-Path $projectRoot "trading\config\news-policy.json"
 $forecastScript = Join-Path $projectRoot "scripts\run-forecast-signal.ps1"
+$newsScript = Join-Path $projectRoot "scripts\run-news-signal.ps1"
+$meshPolicyPath = Join-Path $projectRoot "agents\orchestrator\multi-model-neural-mesh-policy.json"
+$personaProfilePath = Join-Path $projectRoot "runtime\config\persona-profile.json"
 $stateFile = Join-Path $projectRoot "trading\audit\trading-state.json"
 $auditFile = Join-Path $projectRoot "trading\audit\trade-execution.jsonl"
 $gateFile = Join-Path $projectRoot "trading\gates\gate-status.json"
@@ -30,6 +35,7 @@ if (-not (Test-Path -LiteralPath $adapterModule -PathType Leaf)) { Write-Error "
 if (-not (Test-Path -LiteralPath $strategyFile -PathType Leaf)) { Write-Error "Missing strategy file: $strategyFile"; exit 1 }
 if (-not (Test-Path -LiteralPath $DataFile -PathType Leaf)) { Write-Error "Data file not found: $DataFile"; exit 1 }
 if (-not (Test-Path -LiteralPath $forecastScript -PathType Leaf)) { Write-Error "Missing forecast script: $forecastScript"; exit 1 }
+if (-not (Test-Path -LiteralPath $newsScript -PathType Leaf)) { Write-Error "Missing news script: $newsScript"; exit 1 }
 
 Import-Module $coreModule -Force -DisableNameChecking
 Import-Module $adapterModule -Force -DisableNameChecking
@@ -42,6 +48,15 @@ if (Test-Path -LiteralPath $forecastPolicyPath -PathType Leaf) {
         $forecastPolicy = Get-Content -LiteralPath $forecastPolicyPath -Raw | ConvertFrom-Json
     } catch {
         $forecastPolicy = $null
+    }
+}
+
+$newsPolicy = $null
+if (Test-Path -LiteralPath $newsPolicyPath -PathType Leaf) {
+    try {
+        $newsPolicy = Get-Content -LiteralPath $newsPolicyPath -Raw | ConvertFrom-Json
+    } catch {
+        $newsPolicy = $null
     }
 }
 
@@ -150,12 +165,37 @@ if ($ResetState -or -not (Test-Path -LiteralPath $stateFile -PathType Leaf)) {
 }
 
 $state = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
+$activePersona = "balanced"
+$personaRiskMultiplier = 1.0
+if (Test-Path -LiteralPath $personaProfilePath -PathType Leaf) {
+    try {
+        $personaObj = Get-Content -LiteralPath $personaProfilePath -Raw | ConvertFrom-Json
+        if ($personaObj.persona) {
+            $activePersona = [string]$personaObj.persona
+        }
+    } catch {
+        $activePersona = "balanced"
+    }
+}
+if (Test-Path -LiteralPath $meshPolicyPath -PathType Leaf) {
+    try {
+        $meshPolicy = Get-Content -LiteralPath $meshPolicyPath -Raw | ConvertFrom-Json
+        if ($meshPolicy.personas -and $meshPolicy.personas.$activePersona -and $meshPolicy.personas.$activePersona.risk_multiplier) {
+            $personaRiskMultiplier = [double]$meshPolicy.personas.$activePersona.risk_multiplier
+        }
+    } catch {
+        $personaRiskMultiplier = 1.0
+    }
+}
+
 $data = Get-PriceSeriesFromCsv -CsvPath $DataFile -MaxRows 200
 $strategySignal = Convert-ToSignal -Signal (Get-XauUsdSignal -Closes @($data.closes)) -Source "strategy"
 $tick = Get-Mt5MarketTick -Symbol ([string]$policy.symbol) -DataFile $DataFile
 
 $forecastSignal = $null
 $forecastContext = $null
+$newsSignal = $null
+$newsContext = $null
 $signal = $strategySignal
 
 $forecastEnabled = $false
@@ -215,13 +255,62 @@ if ($forecastEnabled) {
     $signal = Merge-TradeSignals -StrategySignal $strategySignal -ForecastSignal $forecastSignal -Mode $mergeMode -MinConfidence $mergeMinConfidence -OverrideGap $mergeGap
 }
 
+$newsEnabled = $false
+if (-not $DisableNews -and $newsPolicy -and $newsPolicy.enabled -eq $true) {
+    $newsEnabled = $true
+}
+
+if ($newsEnabled) {
+    try {
+        $newsRaw = & $newsScript -AsJson
+        if (-not [string]::IsNullOrWhiteSpace($newsRaw)) {
+            $newsContext = $newsRaw | ConvertFrom-Json
+            $newsSignal = [PSCustomObject]@{
+                action = [string]$newsContext.action
+                confidence = [double]$newsContext.confidence
+                reason = [string]$newsContext.notes
+                source = "news"
+            }
+        }
+    } catch {
+        $newsContext = [PSCustomObject]@{
+            available = $false
+            action = "hold"
+            confidence = 0.0
+            notes = "News adapter failed: $($_.Exception.Message)"
+            high_impact_blackout_active = $false
+        }
+        $newsSignal = [PSCustomObject]@{
+            action = "hold"
+            confidence = 0.0
+            reason = [string]$newsContext.notes
+            source = "news:error"
+        }
+    }
+
+    if ($newsContext -and $newsContext.high_impact_blackout_active -eq $true) {
+        $signal = New-HoldSignal -Reason "News high-impact blackout active." -Source "news:veto-blackout"
+    } elseif ($newsSignal -and [string]$signal.action -ne "hold") {
+        $newsMin = if ($newsPolicy.min_confidence) { [double]$newsPolicy.min_confidence } else { 0.55 }
+        if ([string]$newsSignal.action -ne "hold" -and [double]$newsSignal.confidence -ge $newsMin) {
+            if ([string]$newsSignal.action -ne [string]$signal.action) {
+                $signal = New-HoldSignal -Reason "News conflict veto applied to trade signal." -Source "news:veto-conflict"
+            }
+        }
+    }
+}
+
 $auditRecord = [PSCustomObject]@{
     timestamp = (Get-Date).ToString("s")
     symbol = [string]$policy.symbol
     mode = $Mode
+    persona = $activePersona
+    persona_risk_multiplier = $personaRiskMultiplier
     strategy_signal = $strategySignal
     forecast_signal = $forecastSignal
     forecast_context = $forecastContext
+    news_signal = $newsSignal
+    news_context = $newsContext
     signal = $signal
     tick = $tick
     risk = $null
@@ -253,14 +342,15 @@ if (-not $riskResult.approved) {
 $entryPrice = if ($signal.action -eq "buy") { [double]$tick.ask } else { [double]$tick.bid }
 $stopLoss = if ($signal.action -eq "buy") { $entryPrice - [double]$policy.sl_distance_usd } else { $entryPrice + [double]$policy.sl_distance_usd }
 $takeProfit = if ($signal.action -eq "buy") { $entryPrice + [double]$policy.tp_distance_usd } else { $entryPrice - [double]$policy.tp_distance_usd }
-$volume = Get-PositionSizeFromRisk -Equity ([double]$state.equity) -RiskPct ([double]$policy.max_risk_per_trade_pct) -StopDistanceUsd ([double]$policy.sl_distance_usd)
+$effectiveRiskPct = [double]$policy.max_risk_per_trade_pct * [double]$personaRiskMultiplier
+$volume = Get-PositionSizeFromRisk -Equity ([double]$state.equity) -RiskPct $effectiveRiskPct -StopDistanceUsd ([double]$policy.sl_distance_usd)
 
 $session = Connect-Mt5Adapter -Mode $Mode
 $order = Submit-Mt5Order -Session $session -Symbol ([string]$policy.symbol) -Side ([string]$signal.action) -Volume $volume -EntryPrice $entryPrice -StopLoss $stopLoss -TakeProfit $takeProfit -AllowLive:$AllowLive
 
 $auditRecord.order = $order
 $auditRecord.outcome = "executed"
-$auditRecord.notes = "Order submitted through MT5 adapter abstraction. SignalSource=$($signal.source)"
+$auditRecord.notes = "Order submitted through MT5 adapter abstraction. SignalSource=$($signal.source); Persona=$activePersona; RiskPct=$effectiveRiskPct"
 Write-TradeAudit -AuditFile $auditFile -Record $auditRecord
 
 $state.open_positions = 0
@@ -299,3 +389,4 @@ Write-Host "Trading cycle complete."
 Write-Host ("Order ID: {0}" -f $order.order_id)
 Write-Host ("Mode: {0}" -f $Mode)
 Write-Host ("Signal Source: {0}" -f $signal.source)
+Write-Host ("Persona: {0} (risk x{1})" -f $activePersona, $personaRiskMultiplier)

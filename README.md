@@ -43,6 +43,9 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\new-agent-worktree.ps1`
 - `scripts\list-agent-worktrees.ps1`
 - `scripts\memory-api.ps1`
+- `scripts\set-persona-profile.ps1`
+- `scripts\get-persona-profile.ps1`
+- `scripts\get-neural-mesh-status.ps1`
 - `scripts\list-agent-skills.ps1`
 - `scripts\measure-context-efficiency.ps1`
 - `scripts\invoke-tool-router.ps1`
@@ -72,11 +75,16 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\run-trading-backtest.ps1`
 - `scripts\run-trading-cycle.ps1`
 - `scripts\run-trading-validation-suite.ps1`
+- `scripts\run-news-signal.ps1`
+- `scripts\set-news-policy.ps1`
+- `scripts\add-news-event.ps1`
 - `scripts\update-trading-gate.ps1`
 - `scripts\get-trading-status.ps1`
 - `scripts\install-forecast-models.ps1`
 - `scripts\run-forecast-signal.ps1`
 - `scripts\set-forecast-provider.ps1`
+- `scripts\run-platform-benchmarks.ps1`
+- `scripts\evaluate-candidate-profile.ps1`
 - `Open-llama.cpp-Terminal.cmd`
 - `Open llama.cpp Terminal.lnk` (double-click launcher)
 
@@ -129,6 +137,23 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-multi-agent-task
   -Mode simulate
 ```
 
+Run with bounded self-repair and explicit persona:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-multi-agent-task.ps1" `
+  -Task "Harden queue processing and recovery behavior" `
+  -Mode simulate `
+  -EnableRepair `
+  -MaxRepairCycles 3 `
+  -Persona balanced
+```
+
+Check bridge and repair runtime status:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-neural-mesh-status.ps1"
+```
+
 Create isolated agent worktree:
 
 ```powershell
@@ -149,6 +174,13 @@ Memory stats and search:
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Action stats
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Action search -Query "phase planning"
+```
+
+Run memory maintenance and promote repeated patterns into procedural memory:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Action maintain
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Action promote
 ```
 
 List active local skills:
@@ -181,6 +213,8 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-browser-agent.ps
   -Query "local browser worker ai orchestration"
 ```
 
+`run-browser-agent.ps1` now returns `structured_evidence` with extracted facts, risk flags, and confidence.
+
 View tool call logs:
 
 ```powershell
@@ -212,6 +246,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\submit-operator-task
   -ApiBaseUrl "http://127.0.0.1:8080/v1" `
   -ModelAlias "local-llm"
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\process-operator-queue.ps1" -MaxTasks 3
+```
+
+Set or inspect active persona profile:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-persona-profile.ps1" -Persona conservative
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-persona-profile.ps1"
 ```
 
 Resume interrupted job:
@@ -336,6 +377,28 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-cycle.ps
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-trading-status.ps1" -LastTrades 10
 ```
 
+Enable and test news signal adapter:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-news-policy.ps1" `
+  -Enabled $true `
+  -MinConfidence 0.55 `
+  -HighImpactBlackoutMinutes 45
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\add-news-event.ps1" `
+  -Title "CPI surprise increases gold volatility" `
+  -Source "manual"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-news-signal.ps1" -AsJson
+```
+
+Run trading cycle without forecast/news (deterministic validation mode):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-cycle.ps1" `
+  -Mode sim `
+  -DisableForecast `
+  -DisableNews
+```
+
 Enable forecasting provider (TiRex with baseline fallback):
 
 ```powershell
@@ -367,4 +430,16 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-forecast-signal.
   -Provider tirex `
   -FallbackProvider baseline `
   -AsJson
+```
+
+## Benchmark and Promotion Governance
+
+Run platform benchmark set and evaluate promotion eligibility:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-platform-benchmarks.ps1" `
+  -SampleTasks 5 `
+  -OutputFile "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-candidate-profile.ps1" `
+  -BenchmarkReport "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
 ```

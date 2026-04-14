@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-070`
-- Version: `1.11.0`
+- Version: `1.12.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -430,7 +430,7 @@ When this plan advances, mandatory updates:
 | P5 | Complete | 2026-04-14 | Connector ingestion pipeline plus Onyx/OpenHands-lite patterns delivered with controlled local-first scope |
 | P6 | Complete | 2026-04-14 | Event-trigger queue for Slack/Linear/GitHub-ready flows plus autonomous PR governance controls delivered |
 | P7 | Complete | 2026-04-14 | MT5 adapter abstraction, signal/risk/execution/audit split, Gate A-C validation workflow, and forecast adapter hooks delivered |
-| P8 | Planned | 2026-04-14 | Neural multi-model mesh, bridge lifecycle, persona controller, and bounded self-repair rollout |
+| P8 | Complete (Baseline) | 2026-04-14 | Neural mesh runtime, bounded self-repair, persona controller, news integration, and benchmark-governance controls implemented; KPI tuning remains iterative |
 
 ## 20. Revision History
 
@@ -448,3 +448,4 @@ When this plan advances, mandatory updates:
 | 1.9.0   | 2026-04-14 | Team   | Added local forecast-model lifecycle controls and `Models\`-anchored forecast asset management |
 | 1.10.0  | 2026-04-14 | Team   | Added approved multi-model role setup, neural-bridge mesh design, self-repair controls, and next-phase P8 rollout plan |
 | 1.11.0  | 2026-04-14 | Team   | Added controlled cross-reference to DOC-080 for detailed full-potential execution planning |
+| 1.12.0  | 2026-04-14 | Team   | Marked P8 baseline complete with implemented mesh runtime, persona/news integration, and benchmark promotion controls |

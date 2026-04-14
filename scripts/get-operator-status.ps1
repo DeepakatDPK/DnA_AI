@@ -5,6 +5,7 @@ param(
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $modeFile = Join-Path $projectRoot "runtime\config\operator-mode.json"
+$personaFile = Join-Path $projectRoot "runtime\config\persona-profile.json"
 $jobsRoot = Join-Path $projectRoot "runtime\jobs"
 $logsFile = Join-Path $projectRoot "runtime\logs\tool-calls.jsonl"
 
@@ -26,6 +27,19 @@ function Show-Status {
         }
     }
     Write-Host ("Mode: {0}" -f $mode) -ForegroundColor Yellow
+
+    $persona = "balanced"
+    if (Test-Path -LiteralPath $personaFile -PathType Leaf) {
+        try {
+            $personaObj = Get-Content -LiteralPath $personaFile -Raw | ConvertFrom-Json
+            if ($personaObj.persona) {
+                $persona = [string]$personaObj.persona
+            }
+        } catch {
+            $persona = "balanced"
+        }
+    }
+    Write-Host ("Persona: {0}" -f $persona) -ForegroundColor Magenta
 
     $jobDirs = @()
     if (Test-Path -LiteralPath $jobsRoot -PathType Container) {

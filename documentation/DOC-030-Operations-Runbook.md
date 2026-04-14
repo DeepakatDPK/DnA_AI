@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.13.0`
+- Version: `1.14.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -89,6 +89,17 @@ Phase 7 trading-track scripts:
 - `D:\DnA AI\scripts\run-forecast-signal.ps1`
 - `D:\DnA AI\scripts\set-forecast-provider.ps1`
 
+Phase 8 neural-mesh, persona, news, and benchmark scripts:
+
+- `D:\DnA AI\scripts\set-persona-profile.ps1`
+- `D:\DnA AI\scripts\get-persona-profile.ps1`
+- `D:\DnA AI\scripts\get-neural-mesh-status.ps1`
+- `D:\DnA AI\scripts\run-news-signal.ps1`
+- `D:\DnA AI\scripts\set-news-policy.ps1`
+- `D:\DnA AI\scripts\add-news-event.ps1`
+- `D:\DnA AI\scripts\run-platform-benchmarks.ps1`
+- `D:\DnA AI\scripts\evaluate-candidate-profile.ps1`
+
 Launchers:
 
 - `D:\DnA AI\Open-llama.cpp-Terminal.cmd`
@@ -165,6 +176,23 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-multi-agent-task
   -ModelAlias "local-llm"
 ```
 
+### 6.3 Bounded self-repair with persona-aware orchestration
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-multi-agent-task.ps1" `
+  -Task "Repair and validate queue-processing edge cases" `
+  -Mode simulate `
+  -EnableRepair `
+  -MaxRepairCycles 3 `
+  -Persona balanced
+```
+
+### 6.4 Check neural bridge and repair logs
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-neural-mesh-status.ps1" -TopBridges 10
+```
+
 Job outputs are stored in:
 
 - `D:\DnA AI\runtime\jobs\<job-id>\`
@@ -197,6 +225,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" `
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\measure-context-efficiency.ps1" -RecentJobs 5
 ```
 
+### 7.5 Maintain and promote memory entries
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Action maintain
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Action promote
+```
+
 ## 8. Tool Router and Browser Operations (Phase 3)
 
 ### 8.1 Run a policy-checked tool call
@@ -214,6 +249,12 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\invoke-tool-router.p
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-browser-agent.ps1" `
   -Query "tool routing policy patterns"
 ```
+
+Browser-agent output includes `structured_evidence` with:
+
+1. `extracted_facts`
+2. `risk_flags`
+3. `confidence`
 
 ### 8.3 View recent tool log entries
 
@@ -273,7 +314,10 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\submit-operator-task
   -Task "Create release checklist" `
   -ExecutionMode simulate `
   -ApiBaseUrl "http://127.0.0.1:8080/v1" `
-  -ModelAlias "local-llm"
+  -ModelAlias "local-llm" `
+  -EnableRepair `
+  -MaxRepairCycles 2 `
+  -Persona conservative
 ```
 
 ### 10.4 Process queue
@@ -427,7 +471,7 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-backtest
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-validation-suite.ps1"
 ```
 
-Note: validation suite disables forecast integration by default for deterministic gate checks. Use `-DisableForecastForValidation:$false` to include forecast merging in the cycle test.
+Note: validation suite disables forecast and news integration by default for deterministic gate checks. Use `-DisableForecastForValidation:$false` or `-DisableNewsForValidation:$false` to include merge paths in cycle tests.
 
 ### 13.4 Execute single trading cycle
 
@@ -473,7 +517,46 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-forecast-signal.
   -AsJson
 ```
 
-## 14. Health and Troubleshooting
+### 13.7 Configure and test news signal adapter
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-news-policy.ps1" `
+  -Enabled $true `
+  -MinConfidence 0.55 `
+  -HighImpactBlackoutMinutes 45
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\add-news-event.ps1" `
+  -Title "CPI surprise increases gold volatility" `
+  -Source "manual"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-news-signal.ps1" -AsJson
+```
+
+### 13.8 Run deterministic cycle with forecast/news disabled
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-cycle.ps1" `
+  -Mode sim `
+  -DisableForecast `
+  -DisableNews
+```
+
+## 14. Benchmark and Promotion Governance (Phase 8)
+
+### 14.1 Build benchmark evidence
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-platform-benchmarks.ps1" `
+  -SampleTasks 5 `
+  -OutputFile "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
+```
+
+### 14.2 Evaluate candidate profile against promotion policy
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-candidate-profile.ps1" `
+  -BenchmarkReport "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
+```
+
+## 15. Health and Troubleshooting
 
 1. Tool not detected:
    - Run `set-agent-env.ps1`, then rerun `find-agent-tools.ps1`.
@@ -488,13 +571,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-forecast-signal.
    - Run `install-forecast-models.ps1 -IncludeMoirai` to refresh local forecast model files in `Models\`.
    - If `torch`/`tirex-ts` is missing, keep fallback set to `baseline`.
 
-## 15. Runbook Controls
+## 16. Runbook Controls
 
 1. Do not modify scripts without updating `DOC-030`.
 2. Keep command examples executable as written.
 3. Record major operational changes in `DOC-050`.
 
-## 16. Revision History
+## 17. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -512,3 +595,4 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-forecast-signal.
 | 1.11.0  | 2026-04-14 | Team   | Added Phase 7 trading-track runbook for MT5 adapter flow, backtests, and gate lifecycle |
 | 1.12.0  | 2026-04-14 | Team   | Added Phase 7 forecast adapter operations and provider policy controls |
 | 1.13.0  | 2026-04-14 | Team   | Added forecast-model installation operation and local model refresh recovery step |
+| 1.14.0  | 2026-04-14 | Team   | Added Phase 8 runbook coverage: neural mesh status, persona controls, news adapter operations, and benchmark/promotion governance flow |

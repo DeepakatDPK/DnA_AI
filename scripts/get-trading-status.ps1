@@ -42,6 +42,7 @@ if (Test-Path -LiteralPath $auditPath -PathType Leaf) {
             $rows += [PSCustomObject]@{
                 timestamp = $obj.timestamp
                 mode = $obj.mode
+                persona = if ($obj.persona) { $obj.persona } else { "" }
                 signal = $obj.signal.action
                 signal_source = if ($obj.signal -and $obj.signal.source) { $obj.signal.source } else { "" }
                 outcome = $obj.outcome

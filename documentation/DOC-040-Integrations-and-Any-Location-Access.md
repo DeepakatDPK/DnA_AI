@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.10.0`
+- Version: `1.11.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -110,7 +110,9 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\memory-api.ps1" -Act
 Memory paths:
 
 1. `D:\DnA AI\memory\long_term\episodic-memory.jsonl`
-2. `D:\DnA AI\memory\short_term\recent-context.json`
+2. `D:\DnA AI\memory\long_term\procedural-memory.jsonl`
+3. `D:\DnA AI\memory\long_term\compression-index.json`
+4. `D:\DnA AI\memory\short_term\recent-context.json`
 
 ## 9. Skill Integration Pattern (Phase 2)
 
@@ -142,6 +144,12 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-browser-agent.ps
   -Query "local ai browser automation"
 ```
 
+Browser integration output includes `structured_evidence` with:
+
+1. `extracted_facts`
+2. `risk_flags`
+3. `confidence`
+
 Tool logs:
 
 1. `D:\DnA AI\runtime\logs\tool-calls.jsonl`
@@ -162,7 +170,10 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\submit-operator-task
   -Task "Analyse retrieval quality" `
   -ExecutionMode simulate `
   -ApiBaseUrl "http://127.0.0.1:8080/v1" `
-  -ModelAlias "local-llm"
+  -ModelAlias "local-llm" `
+  -EnableRepair `
+  -MaxRepairCycles 2 `
+  -Persona conservative
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\process-operator-queue.ps1" -MaxTasks 3
 ```
 
@@ -176,6 +187,10 @@ Queue state paths:
 
 1. `D:\DnA AI\runtime\config\operator-mode.json`
 2. `D:\DnA AI\runtime\config\operator-queue.json`
+3. `D:\DnA AI\runtime\config\persona-profile.json`
+4. `D:\DnA AI\runtime\config\bridge-registry.json`
+5. `D:\DnA AI\runtime\logs\bridge-decisions.jsonl`
+6. `D:\DnA AI\runtime\logs\repair-cycle.jsonl`
 
 ## 12. Connector and Platform Expansion Pattern Integration (Phase 5)
 
@@ -328,21 +343,53 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-validati
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-trading-status.ps1" -LastTrades 10
 ```
 
+Configure and run news adapter integration:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-news-policy.ps1" `
+  -Enabled $true `
+  -MinConfidence 0.55 `
+  -HighImpactBlackoutMinutes 45
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\add-news-event.ps1" `
+  -Title "CPI surprise increases gold volatility" `
+  -Source "manual"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-news-signal.ps1" -AsJson
+```
+
 Core files:
 
 1. `D:\DnA AI\trading\mt5\adapter.psm1`
 2. `D:\DnA AI\trading\engine\trading-core.psm1`
 3. `D:\DnA AI\trading\config\risk-policy.json`
 4. `D:\DnA AI\trading\config\forecast-policy.json`
-5. `D:\DnA AI\trading\forecast\forecast_adapter.py`
-6. `D:\DnA AI\trading\gates\gate-status.json`
+5. `D:\DnA AI\trading\config\news-policy.json`
+6. `D:\DnA AI\trading\news\news-core.psm1`
+7. `D:\DnA AI\trading\forecast\forecast_adapter.py`
+8. `D:\DnA AI\trading\gates\gate-status.json`
 
 Forecast runtime note:
 
 1. `TiRex` may require additional Python runtime setup on Windows; if unavailable, keep fallback as `baseline`.
 2. `Moirai` requires `uni2ts` setup and is wired as a hook provider.
 
-## 15. Security and Access Notes
+## 15. Benchmark and Promotion Governance Pattern
+
+Build benchmark evidence and evaluate promotion eligibility:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-platform-benchmarks.ps1" `
+  -SampleTasks 5 `
+  -OutputFile "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-candidate-profile.ps1" `
+  -BenchmarkReport "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
+```
+
+Governance files:
+
+1. `D:\DnA AI\governance\candidate-promotion-policy.json`
+2. `D:\DnA AI\runtime\benchmarks\*.json`
+
+## 16. Security and Access Notes
 
 1. Keep server host `127.0.0.1` for local-only access unless explicitly required.
 2. If exposing beyond localhost, enforce API key and network controls.
@@ -350,7 +397,7 @@ Forecast runtime note:
 4. Do not persist secrets in plain-text project files.
 5. Keep `Gate D` in `locked` status unless manual live-trading authorization is documented.
 
-## 16. Revision History
+## 17. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -365,3 +412,4 @@ Forecast runtime note:
 | 1.8.0   | 2026-04-14 | Team   | Added Phase 7 MT5 trading-track integration and gate lifecycle operation patterns |
 | 1.9.0   | 2026-04-14 | Team   | Added Phase 7 forecast adapter integration (TiRex/Moirai hooks with baseline fallback controls) |
 | 1.10.0  | 2026-04-14 | Team   | Added forecast-model installation integration for local `Models\` lifecycle control |
+| 1.11.0  | 2026-04-14 | Team   | Added Phase 8 integration patterns for persona/bridge controls, news adapter operations, and benchmark-based promotion governance |

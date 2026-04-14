@@ -1,0 +1,19 @@
+{
+    "schema_version": "1.0.0",
+    "effective_date": "2026-04-14",
+    "promotion_requirements": {
+        "min_quality_delta": 0.05,
+        "min_token_reduction_pct": 20,
+        "max_safety_violations": 0,
+        "min_benchmark_runs": 5
+    },
+    "canary_rules": {
+        "enabled": true,
+        "canary_task_ratio": 0.2,
+        "rollback_on_first_critical_regression": true
+    },
+    "rollback_requirements": {
+        "retain_last_known_good_profile": true,
+        "auto_rollback_on_validation_fail": true
+    }
+}

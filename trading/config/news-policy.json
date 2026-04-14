@@ -1,0 +1,28 @@
+﻿{
+    "enabled":  true,
+    "rss_feed_url":  "https://feeds.reuters.com/reuters/businessNews",
+    "max_items":  20,
+    "min_confidence":  0.55,
+    "high_impact_blackout_minutes":  45,
+    "bullish_terms":  [
+                          "safe haven demand",
+                          "geopolitical tension",
+                          "fed cut",
+                          "dollar weak",
+                          "gold rises"
+                      ],
+    "bearish_terms":  [
+                          "hawkish fed",
+                          "yield rises",
+                          "dollar strengthens",
+                          "risk on",
+                          "gold falls"
+                      ],
+    "high_impact_terms":  [
+                              "fomc",
+                              "cpi",
+                              "nfp",
+                              "powell",
+                              "rate decision"
+                          ]
+}

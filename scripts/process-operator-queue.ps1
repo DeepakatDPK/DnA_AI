@@ -75,7 +75,10 @@ foreach ($item in $items) {
             -Mode $item.execution_mode `
             -ApiBaseUrl $item.api_base_url `
             -ModelAlias $item.model_alias `
-            -JobId $jobId
+            -JobId $jobId `
+            -EnableRepair:([bool]$item.enable_repair) `
+            -MaxRepairCycles ([int]$item.max_repair_cycles) `
+            -Persona ([string]$item.persona)
         $item.status = "completed"
         $item.completed_at = (Get-Date).ToString("s")
         $item.error = ""

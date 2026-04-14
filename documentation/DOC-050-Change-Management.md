@@ -3,8 +3,8 @@
 ## 1. Identification
 
 - Document ID: `DOC-050`
-- Version: `1.4.0`
-- Effective Date: `2026-04-13`
+- Version: `1.5.0`
+- Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
 ## 2. Purpose
@@ -32,6 +32,8 @@ No change is complete until:
    - inventory updates in `Models\README.md`
 4. Interface changes:
    - API host/port/auth, aliases, integration contracts
+5. Release governance changes:
+   - benchmark criteria, candidate-promotion thresholds, rollback conditions
 
 ## 5. Mandatory Update Matrix
 
@@ -47,15 +49,18 @@ No change is complete until:
    - Update `DOC-040`
 6. Any governance change:
    - Update `DOC-001` and this document
+7. If benchmark/promotion policy changes:
+   - Update `DOC-080` and `governance\candidate-promotion-policy.json`
 
 ## 6. Change Workflow (ISO-Style)
 
 1. Plan change
 2. Implement change
 3. Validate command behavior
-4. Update documentation
-5. Review and approve
-6. Record revision history
+4. Record benchmark evidence for candidate-facing changes
+5. Update documentation
+6. Review and approve
+7. Record revision history
 
 ## 7. Evidence Requirements
 
@@ -66,11 +71,20 @@ Each change record must contain:
 - Purpose and impact summary
 - Validation command summary
 
-## 8. Non-Conformance Rule
+## 8. Release Promotion Checklist (Phase 8)
+
+Before promoting a new candidate profile (model-policy, bridge policy, repair profile), record:
+
+1. Benchmark report path under `runtime\benchmarks\`
+2. Candidate evaluation output from `scripts\evaluate-candidate-profile.ps1`
+3. Explicit pass/fail decision against `governance\candidate-promotion-policy.json`
+4. Rollback instruction reference (previous stable profile and reversion command/path)
+
+## 9. Non-Conformance Rule
 
 A change without matching documentation update is non-conformant and must be corrected before closure.
 
-## 9. Revision History
+## 10. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
@@ -79,3 +93,4 @@ A change without matching documentation update is non-conformant and must be cor
 | 1.2.0   | 2026-04-14 | Team   | Added phase-trace requirement for connector ingestion and platform expansion pattern changes |
 | 1.3.0   | 2026-04-14 | Team   | Added change-governance requirements for event triggers and autonomous PR automation controls |
 | 1.4.0   | 2026-04-14 | Team   | Added change-governance requirements for trading strategy/risk policy/gate-control updates |
+| 1.5.0   | 2026-04-14 | Team   | Added Phase 8 benchmark/promotion governance requirements and rollback evidence checklist |

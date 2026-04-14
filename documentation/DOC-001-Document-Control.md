@@ -4,9 +4,9 @@
 
 - Document ID: `DOC-001`
 - Title: `Document Control`
-- Version: `1.4.0`
+- Version: `1.5.0`
 - Owner: `DnA AI Project Team`
-- Effective Date: `2026-04-13`
+- Effective Date: `2026-04-14`
 - Classification: `Internal`
 - Status: `Approved for Use`
 
@@ -59,6 +59,7 @@ Every operational change must include:
 - Reason for change
 - Validation evidence (command output summary)
 - Documentation updates in affected `DOC-*` files
+- For candidate/policy promotion: benchmark report and promotion decision evidence
 
 ## 9. Review and Update Frequency
 
@@ -74,3 +75,4 @@ Every operational change must include:
 | 1.2.0   | 2026-04-14 | Team   | Added connector-ingestion and pattern-expansion documentation control coverage |
 | 1.3.0   | 2026-04-14 | Team   | Added event-driven automation and autonomous PR governance documentation control coverage |
 | 1.4.0   | 2026-04-14 | Team   | Added trading-track documentation control coverage for MT5 adapter, risk policy, and gate lifecycle artifacts |
+| 1.5.0   | 2026-04-14 | Team   | Added Phase 8 documentation-control requirement for benchmark evidence and candidate-promotion decisions |

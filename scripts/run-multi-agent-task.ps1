@@ -6,7 +6,11 @@ param(
     [string]$ApiBaseUrl = "http://127.0.0.1:8080/v1",
     [string]$ModelAlias = "local-llm",
     [string]$JobId = "",
-    [switch]$Resume
+    [switch]$Resume,
+    [switch]$EnableRepair,
+    [int]$MaxRepairCycles = 3,
+    [ValidateSet("conservative", "balanced", "aggressive")]
+    [string]$Persona = ""
 )
 
 $runner = Join-Path (Split-Path -Parent $PSScriptRoot) "agents\orchestrator\run-task.ps1"
@@ -15,4 +19,4 @@ if (-not (Test-Path -LiteralPath $runner -PathType Leaf)) {
     exit 1
 }
 
-& $runner -Task $Task -Mode $Mode -ApiBaseUrl $ApiBaseUrl -ModelAlias $ModelAlias -JobId $JobId -Resume:$Resume
+& $runner -Task $Task -Mode $Mode -ApiBaseUrl $ApiBaseUrl -ModelAlias $ModelAlias -JobId $JobId -Resume:$Resume -EnableRepair:$EnableRepair -MaxRepairCycles $MaxRepairCycles -Persona $Persona

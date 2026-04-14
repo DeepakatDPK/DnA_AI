@@ -6,7 +6,11 @@ param(
     [string]$ApiBaseUrl = "http://127.0.0.1:8080/v1",
     [string]$ModelAlias = "local-llm",
     [string]$JobId = "",
-    [switch]$Resume
+    [switch]$Resume,
+    [switch]$EnableRepair,
+    [int]$MaxRepairCycles = 3,
+    [ValidateSet("conservative", "balanced", "aggressive")]
+    [string]$Persona = ""
 )
 
 $projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -16,6 +20,7 @@ $jobsRoot = Join-Path $projectRoot "runtime\jobs"
 $memoryRoot = Join-Path $projectRoot "memory"
 $toolRouter = Join-Path $projectRoot "scripts\invoke-tool-router.ps1"
 $memoryModulePath = Join-Path $PSScriptRoot "memory.psm1"
+$meshModulePath = Join-Path $PSScriptRoot "mesh-runtime.psm1"
 
 if (-not (Test-Path -LiteralPath $contractsPath -PathType Leaf)) {
     Write-Error "Missing role contracts: $contractsPath"
@@ -23,6 +28,10 @@ if (-not (Test-Path -LiteralPath $contractsPath -PathType Leaf)) {
 }
 if (-not (Test-Path -LiteralPath $memoryModulePath -PathType Leaf)) {
     Write-Error "Missing memory module: $memoryModulePath"
+    exit 1
+}
+if (-not (Test-Path -LiteralPath $meshModulePath -PathType Leaf)) {
+    Write-Error "Missing mesh runtime module: $meshModulePath"
     exit 1
 }
 if (-not (Test-Path -LiteralPath $toolRouter -PathType Leaf)) {
@@ -34,7 +43,35 @@ if (-not (Test-Path -LiteralPath $jobsRoot -PathType Container)) {
 }
 
 Import-Module $memoryModulePath -Force -DisableNameChecking
+Import-Module $meshModulePath -Force -DisableNameChecking
 $memoryPaths = Ensure-MemoryStructure -MemoryRoot $memoryRoot
+
+$policyPath = Join-Path $projectRoot "agents\orchestrator\multi-model-neural-mesh-policy.json"
+$meshPolicy = Load-NeuralMeshPolicy -PolicyPath $policyPath
+$activePersona = Resolve-ActivePersona -ProjectRoot $projectRoot -Policy $meshPolicy -RequestedPersona $Persona
+
+if ($MaxRepairCycles -le 0) {
+    try {
+        $MaxRepairCycles = [int]$meshPolicy.self_repair.max_repair_cycles_per_task
+    } catch {
+        $MaxRepairCycles = 3
+    }
+}
+if ($MaxRepairCycles -le 0) {
+    $MaxRepairCycles = 3
+}
+
+$bridgeRegistryPath = Get-BridgeRegistryPath -ProjectRoot $projectRoot
+$bridgeDecisionLogPath = Get-BridgeDecisionLogPath -ProjectRoot $projectRoot
+$repairLogPath = Get-RepairLogPath -ProjectRoot $projectRoot
+$bridgeRegistry = Load-BridgeRegistry -RegistryPath $bridgeRegistryPath
+$taskSignature = Get-TaskSignature -Task $Task
+
+$roleModelMap = [ordered]@{
+    planner = Get-RoleModelAlias -Policy $meshPolicy -RoleId "planner" -DefaultAlias $ModelAlias
+    executor = Get-RoleModelAlias -Policy $meshPolicy -RoleId "executor" -DefaultAlias $ModelAlias
+    reviewer = Get-RoleModelAlias -Policy $meshPolicy -RoleId "reviewer" -DefaultAlias $ModelAlias
+}
 
 if ([string]::IsNullOrWhiteSpace($JobId)) {
     $JobId = "job-" + (Get-Date -Format "yyyyMMdd-HHmmss")
@@ -56,6 +93,8 @@ if (-not $jobExists) {
         mode = $Mode
         api_base_url = $ApiBaseUrl
         model_alias = $ModelAlias
+        persona = $activePersona.persona
+        role_models = [PSCustomObject]$roleModelMap
         created_at = (Get-Date).ToString("s")
     } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $requestPath -Encoding UTF8
 }
@@ -99,7 +138,11 @@ function Build-RolePrompt {
         [string]$ExecutorOutput,
         [string]$MemoryContext,
         [string]$SkillContext,
-        [string]$ToolContext
+        [string]$ToolContext,
+        [string]$PersonaName,
+        [psobject]$PersonaSettings,
+        [string]$BridgeHint = "",
+        [int]$Cycle = 0
     )
 
     switch ($RoleId) {
@@ -108,6 +151,15 @@ function Build-RolePrompt {
 You are the planner role.
 Task:
 $TaskText
+
+Persona:
+$PersonaName (risk_multiplier=$($PersonaSettings.risk_multiplier); veto_sensitivity=$($PersonaSettings.veto_sensitivity); repair_aggressiveness=$($PersonaSettings.repair_aggressiveness))
+
+Cycle:
+$Cycle
+
+Bridge Hint:
+$BridgeHint
 
 Relevant Memory:
 $MemoryContext
@@ -130,6 +182,15 @@ Output strict sections:
 You are the executor role.
 Task:
 $TaskText
+
+Persona:
+$PersonaName (risk_multiplier=$($PersonaSettings.risk_multiplier); veto_sensitivity=$($PersonaSettings.veto_sensitivity); repair_aggressiveness=$($PersonaSettings.repair_aggressiveness))
+
+Cycle:
+$Cycle
+
+Bridge Hint:
+$BridgeHint
 
 Planner Output:
 $PlannerOutput
@@ -155,6 +216,15 @@ Output strict sections:
 You are the reviewer role.
 Task:
 $TaskText
+
+Persona:
+$PersonaName (risk_multiplier=$($PersonaSettings.risk_multiplier); veto_sensitivity=$($PersonaSettings.veto_sensitivity); repair_aggressiveness=$($PersonaSettings.repair_aggressiveness))
+
+Cycle:
+$Cycle
+
+Bridge Hint:
+$BridgeHint
 
 Planner Output:
 $PlannerOutput
@@ -195,6 +265,9 @@ function Invoke-Role {
 [$RoleId][simulated]
 This is a simulated role response for task:
 $Task
+
+Model Alias:
+$ModelName
 
 Prompt summary:
 $($PromptText.Substring(0, [Math]::Min($PromptText.Length, 520)))
@@ -276,9 +349,19 @@ function Get-ToolObservations {
 $timeline = New-Object System.Collections.Generic.List[object]
 $tokenMetrics = New-Object System.Collections.Generic.List[object]
 
-$memoryContext = Get-RelevantMemoryContext -EpisodicFile $memoryPaths.EpisodicFile -TaskQuery $Task -TopK 3 -MaxChars 1400
+$memoryContext = Get-RelevantMemoryContext -EpisodicFile $memoryPaths.EpisodicFile -ProceduralFile $memoryPaths.ProceduralFile -TaskQuery $Task -TopK 3 -MaxChars 1400
 $skillContext = Get-SkillSnippets -BaseSkillsDir $skillsRoot -MaxSkills 4
 $toolContext = Get-ToolObservations -TaskText $Task -TaskIdentifier $JobId
+
+$plannerModelAlias = [string]$roleModelMap.planner
+$executorModelAlias = [string]$roleModelMap.executor
+$reviewerModelAlias = [string]$roleModelMap.reviewer
+
+$bridgeHintPlanner = "Entry point role for task signature '$taskSignature'."
+$plannerToExecutorBridge = Select-BridgeHint -RegistryState $bridgeRegistry -Policy $meshPolicy -FromRole "planner" -ToRole "executor" -TaskSignature $taskSignature
+$executorToReviewerBridge = Select-BridgeHint -RegistryState $bridgeRegistry -Policy $meshPolicy -FromRole "executor" -ToRole "reviewer" -TaskSignature $taskSignature
+$bridgeHintExecutor = [string]$plannerToExecutorBridge.hint
+$bridgeHintReviewer = [string]$executorToReviewerBridge.hint
 
 $plannerPath = Join-Path $jobDir "01-planner.md"
 $plannerSummaryPath = Join-Path $jobDir "10-checkpoint-planner-summary.md"
@@ -295,12 +378,12 @@ if ($Resume -and (Test-Path -LiteralPath $plannerPath -PathType Leaf)) {
     }
     $timeline.Add([PSCustomObject]@{ role = "planner"; file = $plannerPath; mode = $Mode; resumed = $true })
 } else {
-    $plannerPrompt = Build-RolePrompt -RoleId "planner" -TaskText $Task -PlannerOutput "" -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
-    $plannerOutput = Invoke-Role -RoleId "planner" -PromptText $plannerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
+    $plannerPrompt = Build-RolePrompt -RoleId "planner" -TaskText $Task -PlannerOutput "" -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext -PersonaName $activePersona.persona -PersonaSettings $activePersona.settings -BridgeHint $bridgeHintPlanner -Cycle 0
+    $plannerOutput = Invoke-Role -RoleId "planner" -PromptText $plannerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $plannerModelAlias
     Set-Content -LiteralPath $plannerPath -Value $plannerOutput -Encoding UTF8
     $plannerSummary = Compress-TextBlock -Text $plannerOutput -MaxLines 10 -MaxChars 700
     Set-Content -LiteralPath $plannerSummaryPath -Value $plannerSummary -Encoding UTF8
-    $timeline.Add([PSCustomObject]@{ role = "planner"; file = $plannerPath; mode = $Mode; resumed = $false })
+    $timeline.Add([PSCustomObject]@{ role = "planner"; file = $plannerPath; mode = $Mode; model = $plannerModelAlias; resumed = $false })
 }
 
 $plannerPromptNaiveTokens = Get-ApproxTokenCount -Text $plannerOutput
@@ -328,12 +411,12 @@ if ($Resume -and (Test-Path -LiteralPath $executorPath -PathType Leaf)) {
     }
     $timeline.Add([PSCustomObject]@{ role = "executor"; file = $executorPath; mode = $Mode; resumed = $true })
 } else {
-    $executorPrompt = Build-RolePrompt -RoleId "executor" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
-    $executorOutput = Invoke-Role -RoleId "executor" -PromptText $executorPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
+    $executorPrompt = Build-RolePrompt -RoleId "executor" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput "" -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext -PersonaName $activePersona.persona -PersonaSettings $activePersona.settings -BridgeHint $bridgeHintExecutor -Cycle 0
+    $executorOutput = Invoke-Role -RoleId "executor" -PromptText $executorPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $executorModelAlias
     Set-Content -LiteralPath $executorPath -Value $executorOutput -Encoding UTF8
     $executorSummary = Compress-TextBlock -Text $executorOutput -MaxLines 10 -MaxChars 700
     Set-Content -LiteralPath $executorSummaryPath -Value $executorSummary -Encoding UTF8
-    $timeline.Add([PSCustomObject]@{ role = "executor"; file = $executorPath; mode = $Mode; resumed = $false })
+    $timeline.Add([PSCustomObject]@{ role = "executor"; file = $executorPath; mode = $Mode; model = $executorModelAlias; resumed = $false })
 }
 
 $reviewerPath = Join-Path $jobDir "03-reviewer.md"
@@ -351,13 +434,107 @@ if ($Resume -and (Test-Path -LiteralPath $reviewerPath -PathType Leaf)) {
     }
     $timeline.Add([PSCustomObject]@{ role = "reviewer"; file = $reviewerPath; mode = $Mode; resumed = $true })
 } else {
-    $reviewerPrompt = Build-RolePrompt -RoleId "reviewer" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput $executorSummary -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext
-    $reviewerOutput = Invoke-Role -RoleId "reviewer" -PromptText $reviewerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $ModelAlias
+    $reviewerPrompt = Build-RolePrompt -RoleId "reviewer" -TaskText $Task -PlannerOutput $plannerSummary -ExecutorOutput $executorSummary -MemoryContext $memoryContext -SkillContext $skillContext -ToolContext $toolContext -PersonaName $activePersona.persona -PersonaSettings $activePersona.settings -BridgeHint $bridgeHintReviewer -Cycle 0
+    $reviewerOutput = Invoke-Role -RoleId "reviewer" -PromptText $reviewerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $reviewerModelAlias
     Set-Content -LiteralPath $reviewerPath -Value $reviewerOutput -Encoding UTF8
     $reviewerSummary = Compress-TextBlock -Text $reviewerOutput -MaxLines 10 -MaxChars 700
     Set-Content -LiteralPath $reviewerSummaryPath -Value $reviewerSummary -Encoding UTF8
-    $timeline.Add([PSCustomObject]@{ role = "reviewer"; file = $reviewerPath; mode = $Mode; resumed = $false })
+    $timeline.Add([PSCustomObject]@{ role = "reviewer"; file = $reviewerPath; mode = $Mode; model = $reviewerModelAlias; resumed = $false })
 }
+
+$reviewApproved = Test-ReviewerApproval -ReviewerText $reviewerOutput
+$repairEnabled = [bool]$EnableRepair
+if (-not $repairEnabled) {
+    try {
+        $repairEnabled = [bool]$meshPolicy.self_repair.enabled
+    } catch {
+        $repairEnabled = $false
+    }
+}
+
+$repairCyclesExecuted = 0
+if ($repairEnabled -and -not $reviewApproved) {
+    while ((-not $reviewApproved) -and ($repairCyclesExecuted -lt $MaxRepairCycles)) {
+        $repairCyclesExecuted++
+        $repairFeedback = Compress-TextBlock -Text $reviewerOutput -MaxLines 16 -MaxChars 1200
+
+        $repairExecutorPrompt = @"
+You are the executor role in repair cycle $repairCyclesExecuted.
+Task:
+$Task
+
+Persona:
+$($activePersona.persona) (risk_multiplier=$($activePersona.settings.risk_multiplier); veto_sensitivity=$($activePersona.settings.veto_sensitivity); repair_aggressiveness=$($activePersona.settings.repair_aggressiveness))
+
+Planner Summary:
+$plannerSummary
+
+Previous Executor Output:
+$executorSummary
+
+Reviewer Feedback (must fix):
+$repairFeedback
+
+Deliver revised output with strict sections:
+- Execution Steps
+- Implementation Notes
+- Validation Commands
+- Rollback Notes
+"@
+
+        $executorOutput = Invoke-Role -RoleId "executor" -PromptText $repairExecutorPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $executorModelAlias
+        $executorSummary = Compress-TextBlock -Text $executorOutput -MaxLines 10 -MaxChars 700
+        Set-Content -LiteralPath $executorPath -Value $executorOutput -Encoding UTF8
+        Set-Content -LiteralPath $executorSummaryPath -Value $executorSummary -Encoding UTF8
+
+        $repairReviewerPrompt = @"
+You are the reviewer role in repair cycle $repairCyclesExecuted.
+Task:
+$Task
+
+Planner Summary:
+$plannerSummary
+
+Revised Executor Output:
+$executorSummary
+
+Prior reviewer feedback:
+$repairFeedback
+
+Return strict sections:
+- Findings
+- Gaps
+- Quality Verdict
+- Next Actions
+
+Only mark pass if previous gaps are resolved.
+"@
+
+        $reviewerOutput = Invoke-Role -RoleId "reviewer" -PromptText $repairReviewerPrompt -ExecutionMode $Mode -BaseUrl $ApiBaseUrl -ModelName $reviewerModelAlias
+        $reviewerSummary = Compress-TextBlock -Text $reviewerOutput -MaxLines 10 -MaxChars 700
+        Set-Content -LiteralPath $reviewerPath -Value $reviewerOutput -Encoding UTF8
+        Set-Content -LiteralPath $reviewerSummaryPath -Value $reviewerSummary -Encoding UTF8
+
+        $reviewApproved = Test-ReviewerApproval -ReviewerText $reviewerOutput
+        $repairStatus = if ($reviewApproved) { "resolved" } else { "retry-needed" }
+        Write-RepairCycleLog -LogPath $repairLogPath -JobId $JobId -Cycle $repairCyclesExecuted -Status $repairStatus -Notes ("review_approved=" + $reviewApproved)
+
+        $timeline.Add([PSCustomObject]@{
+            role = "repair-cycle"
+            cycle = $repairCyclesExecuted
+            executor_model = $executorModelAlias
+            reviewer_model = $reviewerModelAlias
+            approved = $reviewApproved
+        })
+    }
+}
+
+Update-BridgeOutcome -RegistryState $bridgeRegistry -Policy $meshPolicy -BridgeId $plannerToExecutorBridge.bridge.bridge_id -Success $reviewApproved
+Update-BridgeOutcome -RegistryState $bridgeRegistry -Policy $meshPolicy -BridgeId $executorToReviewerBridge.bridge.bridge_id -Success $reviewApproved
+Save-BridgeRegistry -RegistryPath $bridgeRegistryPath -RegistryState $bridgeRegistry
+
+Write-BridgeDecisionLog -LogPath $bridgeDecisionLogPath -JobId $JobId -TaskSignature $taskSignature -FromRole "planner" -ToRole "executor" -Bridge $plannerToExecutorBridge.bridge -Success $reviewApproved -Reason ("final_review_approved=" + $reviewApproved)
+Write-BridgeDecisionLog -LogPath $bridgeDecisionLogPath -JobId $JobId -TaskSignature $taskSignature -FromRole "executor" -ToRole "reviewer" -Bridge $executorToReviewerBridge.bridge -Success $reviewApproved -Reason ("final_review_approved=" + $reviewApproved)
 
 $existingEntries = Get-MemoryEntries -EpisodicFile $memoryPaths.EpisodicFile
 $existingForJob = @($existingEntries | Where-Object { $_.job_id -eq $JobId })
@@ -444,8 +621,15 @@ $tokenReport | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $tokenReportPa
 $summary = [PSCustomObject]@{
     job_id = $JobId
     task = $Task
+    task_signature = $taskSignature
     mode = $Mode
     resumed = [bool]$Resume
+    persona = $activePersona.persona
+    persona_source = $activePersona.source
+    role_models = [PSCustomObject]$roleModelMap
+    review_approved = $reviewApproved
+    repair_enabled = $repairEnabled
+    repair_cycles_executed = $repairCyclesExecuted
     created_at = (Get-Date).ToString("s")
     memory_context_chars = if ($memoryContext) { $memoryContext.Length } else { 0 }
     tool_context_chars = if ($toolContext) { $toolContext.Length } else { 0 }
@@ -463,3 +647,6 @@ Write-Host "Executor: $executorPath"
 Write-Host "Reviewer: $reviewerPath"
 Write-Host "Summary:  $summaryPath"
 Write-Host "Token reduction: $overallReduction% (naive: $naiveTotal, optimized: $optimizedTotal)"
+Write-Host ("Persona: {0}" -f $activePersona.persona)
+Write-Host ("Review approved: {0}" -f $reviewApproved)
+Write-Host ("Repair cycles: {0}" -f $repairCyclesExecuted)

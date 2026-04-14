@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-010`
-- Version: `1.12.0`
+- Version: `1.13.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -100,7 +100,15 @@ D:\DnA AI
 |   |-- install-forecast-models.ps1
 |   |-- run-forecast-signal.ps1
 |   |-- set-forecast-provider.ps1
+|   |-- run-news-signal.ps1
+|   |-- set-news-policy.ps1
+|   |-- add-news-event.ps1
+|   |-- run-platform-benchmarks.ps1
+|   |-- evaluate-candidate-profile.ps1
 |   |-- memory-api.ps1
+|   |-- set-persona-profile.ps1
+|   |-- get-persona-profile.ps1
+|   |-- get-neural-mesh-status.ps1
 |   |-- measure-context-efficiency.ps1
 |   |-- set-agent-env.ps1
 |   |-- set-llama-env.ps1
@@ -111,6 +119,7 @@ D:\DnA AI
 |   |-- orchestrator\
 |   |   |-- README.md
 |   |   |-- memory.psm1
+|   |   |-- mesh-runtime.psm1
 |   |   |-- run-task.ps1
 |   |   `-- multi-model-neural-mesh-policy.json
 |   |-- skills\
@@ -133,7 +142,9 @@ D:\DnA AI
 |   |-- short_term\
 |   |   `-- .gitkeep
 |   `-- long_term\
-|       `-- .gitkeep
+|       |-- .gitkeep
+|       |-- procedural-memory.jsonl (generated at runtime)
+|       `-- compression-index.json (generated at runtime)
 |-- tools\
 |   |-- README.md
 |   |-- registry\
@@ -156,16 +167,20 @@ D:\DnA AI
 |       `-- trigger-registry.json
 |-- governance\
 |   |-- README.md
-|   `-- autonomous-pr-policy.json
+|   |-- autonomous-pr-policy.json
+|   `-- candidate-promotion-policy.json
 |-- trading\
 |   |-- README.md
 |   |-- config\
 |   |   |-- risk-policy.json
-|   |   `-- forecast-policy.json
+|   |   |-- forecast-policy.json
+|   |   `-- news-policy.json
 |   |-- mt5\
 |   |   `-- adapter.psm1
 |   |-- engine\
 |   |   `-- trading-core.psm1
+|   |-- news\
+|   |   `-- news-core.psm1
 |   |-- strategies\
 |   |   `-- xauusd-signal.ps1
 |   |-- forecast\
@@ -184,7 +199,11 @@ D:\DnA AI
     |-- config\
     |   |-- .gitkeep
     |   |-- operator-mode.json (generated at runtime)
-    |   `-- operator-queue.json (generated at runtime)
+    |   |-- operator-queue.json (generated at runtime)
+    |   |-- persona-profile.json (generated at runtime)
+    |   `-- bridge-registry.json (generated at runtime)
+    |-- benchmarks\
+    |   `-- .gitkeep
     |-- jobs\
     |   `-- .gitkeep
     |-- ingestion\
@@ -194,7 +213,9 @@ D:\DnA AI
     |   `-- pr-requests\
     |       `-- .gitkeep
     `-- logs\
-        `-- .gitkeep
+        |-- .gitkeep
+        |-- bridge-decisions.jsonl (generated at runtime)
+        `-- repair-cycle.jsonl (generated at runtime)
 ```
 
 ## 5. Structural Rules
@@ -219,8 +240,10 @@ D:\DnA AI
 18. `trading\` contains MT5 adapter abstractions, signal/risk logic, and gate controls.
 19. Runtime trading market data and audit artifacts are not source-controlled (`trading\data\*.csv`, `trading\audit\*`).
 20. `trading\config\forecast-policy.json` governs forecast provider selection and signal-merge behavior.
-21. Root README must always link current document set.
-22. `agents\orchestrator\multi-model-neural-mesh-policy.json` defines role-model mapping, bridge adaptation controls, and bounded self-repair/evolution settings.
+21. `trading\config\news-policy.json` governs news-signal scoring and blackout/veto behavior.
+22. `governance\candidate-promotion-policy.json` governs benchmark-based candidate promotion decisions.
+23. Root README must always link current document set.
+24. `agents\orchestrator\multi-model-neural-mesh-policy.json` defines role-model mapping, bridge adaptation controls, and bounded self-repair/evolution settings.
 
 ## 6. Naming Conventions
 
@@ -254,3 +277,4 @@ A project state is considered conformant when:
 | 1.10.0  | 2026-04-14 | Team   | Added forecast model installation script and related asset paths |
 | 1.11.0  | 2026-04-14 | Team   | Added neural-mesh orchestrator policy file and updated model-folder inventory to current local setup |
 | 1.12.0  | 2026-04-14 | Team   | Added DOC-080 full-potential upgrade roadmap to controlled documentation structure |
+| 1.13.0  | 2026-04-14 | Team   | Added Phase 8 structure coverage for mesh-runtime module, persona/news/benchmark scripts, candidate-promotion policy, and runtime bridge/repair artifacts |
