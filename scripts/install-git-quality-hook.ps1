@@ -26,12 +26,12 @@ $hookScript = @'
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_ROOT=\"$(cd \"$(dirname \"$0\")/../..\" && pwd)\"
+PROJECT_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
 if command -v pwsh >/dev/null 2>&1; then
-  pwsh -NoProfile -ExecutionPolicy Bypass -File \"$PROJECT_ROOT/scripts/run-quality-audit.ps1\" -IncludeDashboardSmoke -FailOnIssues
+  pwsh -NoProfile -ExecutionPolicy Bypass -File "$PROJECT_ROOT/scripts/run-quality-audit.ps1" -IncludeDashboardSmoke -FailOnIssues
 else
-  powershell -NoProfile -ExecutionPolicy Bypass -File \"$PROJECT_ROOT/scripts/run-quality-audit.ps1\" -IncludeDashboardSmoke -FailOnIssues
+  powershell -NoProfile -ExecutionPolicy Bypass -File "$PROJECT_ROOT/scripts/run-quality-audit.ps1" -IncludeDashboardSmoke -FailOnIssues
 fi
 '@
 
