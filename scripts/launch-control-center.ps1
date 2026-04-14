@@ -2,7 +2,8 @@
     [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
     [int]$Port = 8090,
     [string]$BindAddress = "127.0.0.1",
-    [switch]$OpenInDefaultBrowser
+    [switch]$OpenInDefaultBrowser,
+    [switch]$OpenAllTabs
 )
 
 $serverScript = Join-Path $ProjectRoot "scripts\start-visual-dashboard.ps1"
@@ -14,6 +15,8 @@ if (-not (Test-Path -LiteralPath $serverScript -PathType Leaf)) {
 $baseUrl = "http://$BindAddress`:$Port/"
 $healthUrl = "${baseUrl}api/health"
 $settingsUrl = "${baseUrl}settings.html"
+$missionUrl = "${baseUrl}mission.html"
+$terminalUrl = "${baseUrl}terminal.html"
 
 function Test-DashboardOnline {
     param([string]$Url)
@@ -59,6 +62,28 @@ $edgeCandidates = @(
     "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 )
 $edgePath = $edgeCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+
+if ($OpenAllTabs) {
+    if ($edgePath) {
+        Start-Process -FilePath $edgePath -ArgumentList "--new-window", $settingsUrl, "--new-tab", $missionUrl, "--new-tab", $terminalUrl | Out-Null
+        Write-Host "Opened multi-tab control center in Edge:" -ForegroundColor Green
+        Write-Host " - $settingsUrl"
+        Write-Host " - $missionUrl"
+        Write-Host " - $terminalUrl"
+        exit 0
+    }
+
+    Start-Process $settingsUrl | Out-Null
+    Start-Sleep -Milliseconds 250
+    Start-Process $missionUrl | Out-Null
+    Start-Sleep -Milliseconds 250
+    Start-Process $terminalUrl | Out-Null
+    Write-Host "Opened control center pages (default browser):" -ForegroundColor Green
+    Write-Host " - $settingsUrl"
+    Write-Host " - $missionUrl"
+    Write-Host " - $terminalUrl"
+    exit 0
+}
 
 if ($edgePath) {
     Start-Process -FilePath $edgePath -ArgumentList "--app=$settingsUrl", "--new-window" | Out-Null

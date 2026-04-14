@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.16.0`
+- Version: `1.17.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -272,6 +272,15 @@ Recommended app-style launcher:
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\launch-control-center.ps1" `
   -ProjectRoot "D:\DnA AI" `
   -Port 8090
+```
+
+Open all control-center pages in browser tabs:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\launch-control-center.ps1" `
+  -ProjectRoot "D:\DnA AI" `
+  -Port 8090 `
+  -OpenAllTabs
 ```
 
 Direct server launch:
@@ -626,3 +635,4 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-candidate-p
 | 1.14.0  | 2026-04-14 | Team   | Added Phase 8 runbook coverage: neural mesh status, persona controls, news adapter operations, and benchmark/promotion governance flow |
 | 1.15.0  | 2026-04-14 | Team   | Added visual dashboard launch operation for live project/runtime monitoring |
 | 1.16.0  | 2026-04-14 | Team   | Added control-center launcher operation and documented multi-page settings/mission/terminal endpoints |
+| 1.17.0  | 2026-04-14 | Team   | Added multi-tab launcher operation (`-OpenAllTabs`) for opening settings, mission, and terminal pages together |

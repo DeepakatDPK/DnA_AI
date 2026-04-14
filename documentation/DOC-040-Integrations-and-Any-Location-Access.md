@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.13.0`
+- Version: `1.14.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -161,6 +161,15 @@ Visual mission-control dashboard:
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\launch-control-center.ps1" `
   -ProjectRoot "D:\DnA AI" `
   -Port 8090
+```
+
+Multi-tab web-page launch:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\launch-control-center.ps1" `
+  -ProjectRoot "D:\DnA AI" `
+  -Port 8090 `
+  -OpenAllTabs
 ```
 
 Direct server launch:
@@ -439,3 +448,4 @@ Governance files:
 | 1.11.0  | 2026-04-14 | Team   | Added Phase 8 integration patterns for persona/bridge controls, news adapter operations, and benchmark-based promotion governance |
 | 1.12.0  | 2026-04-14 | Team   | Added integration pattern for local visual mission-control dashboard and status endpoints |
 | 1.13.0  | 2026-04-14 | Team   | Added app-style launcher integration and updated dashboard mapping to settings/mission/terminal multi-page control center |
+| 1.14.0  | 2026-04-14 | Team   | Added multi-tab control-center launch option for opening all dashboard pages together in browser workflow |

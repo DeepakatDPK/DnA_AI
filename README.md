@@ -243,6 +243,15 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\launch-control-cente
   -Port 8090
 ```
 
+Open all dashboard pages in browser tabs:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\launch-control-center.ps1" `
+  -ProjectRoot "D:\DnA AI" `
+  -Port 8090 `
+  -OpenAllTabs
+```
+
 Or double-click:
 
 - `D:\DnA AI\Open llama.cpp Terminal.lnk`
