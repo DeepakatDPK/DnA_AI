@@ -40,7 +40,16 @@
 10. `DOC-090-Project-Status-Report.md`  
     Current consolidated project status snapshot across delivered phases, readiness, constraints, and near-term priorities.
 
-11. `..\Models\README.md`  
+11. `DOC-100-Project-Quality-Audit-Report.md`  
+    Deep quality audit with validation evidence, issue tracking, and prioritized improvements.
+
+12. `DOC-110-Dashboard-Revision-Log.md`  
+    Dashboard revision history with staged screenshot artifacts.
+
+13. `DOC-120-Scope-and-Capability-Deep-Research-Report.md`  
+    Deep research report on project scope, capability maturity, constraints, and strategic roadmap.
+
+14. `..\Models\README.md`  
     Live model registry for status and capability tracking.
 
 ## Rule

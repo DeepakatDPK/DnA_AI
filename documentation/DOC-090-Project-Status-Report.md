@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-090`
-- Version: `1.0.0`
+- Version: `1.1.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 - Owner: `DnA AI Project Team`
@@ -48,9 +48,11 @@ As of `2026-04-14`, the project is in a strong operational state:
    Policy-checked tool router and browser agent operational; structured evidence output enabled.
 5. Operator Control Plane:
    Interactive/supervised/scheduled modes, queue processing, and task resume workflow operational.
-6. Trading Intelligence:
+6. Visual Monitoring Interface:
+   Local mission-control interface is available as a multi-page control center (`settings`, `mission`, `terminal`) for live status across phases, jobs, mesh, models, and trading.
+7. Trading Intelligence:
    Strategy + forecast + news merge path active with deterministic gate controls and auditable trade records.
-7. Governance and Promotion:
+8. Governance and Promotion:
    Benchmark runner and candidate-evaluation scripts added with policy file controls.
 
 ## 6. Trading Gate Snapshot
@@ -99,3 +101,4 @@ Model inventory in `Models\README.md` indicates required core models are downloa
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-14 | Team   | Initial consolidated project status report covering phases, readiness, constraints, and priorities |
+| 1.1.0   | 2026-04-14 | Team   | Updated status report with multi-page control-center monitoring interface state |

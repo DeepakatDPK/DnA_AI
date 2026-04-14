@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.11.0`
+- Version: `1.13.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -154,6 +154,30 @@ Tool logs:
 
 1. `D:\DnA AI\runtime\logs\tool-calls.jsonl`
 2. `D:\DnA AI\runtime\logs\tool-budget.json`
+
+Visual mission-control dashboard:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\launch-control-center.ps1" `
+  -ProjectRoot "D:\DnA AI" `
+  -Port 8090
+```
+
+Direct server launch:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-visual-dashboard.ps1" `
+  -Port 8090 `
+  -OpenBrowser
+```
+
+Dashboard endpoints:
+
+1. `http://127.0.0.1:8090/settings.html`
+2. `http://127.0.0.1:8090/mission.html`
+3. `http://127.0.0.1:8090/terminal.html`
+4. `http://127.0.0.1:8090/api/status`
+5. `http://127.0.0.1:8090/api/health`
 
 ## 11. Operator Mode and Queue Integration Pattern (Phase 4)
 
@@ -413,3 +437,5 @@ Governance files:
 | 1.9.0   | 2026-04-14 | Team   | Added Phase 7 forecast adapter integration (TiRex/Moirai hooks with baseline fallback controls) |
 | 1.10.0  | 2026-04-14 | Team   | Added forecast-model installation integration for local `Models\` lifecycle control |
 | 1.11.0  | 2026-04-14 | Team   | Added Phase 8 integration patterns for persona/bridge controls, news adapter operations, and benchmark-based promotion governance |
+| 1.12.0  | 2026-04-14 | Team   | Added integration pattern for local visual mission-control dashboard and status endpoints |
+| 1.13.0  | 2026-04-14 | Team   | Added app-style launcher integration and updated dashboard mapping to settings/mission/terminal multi-page control center |

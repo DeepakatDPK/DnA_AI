@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-010`
-- Version: `1.14.0`
+- Version: `1.17.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -35,7 +35,15 @@ D:\DnA AI
 |   |-- DOC-060-Reference-Repository-Evaluation.md
 |   |-- DOC-070-Multi-Agent-Platform-Master-Plan.md
 |   |-- DOC-080-Full-Potential-Upgrade-Plan.md
-|   `-- DOC-090-Project-Status-Report.md
+|   |-- DOC-090-Project-Status-Report.md
+|   |-- DOC-100-Project-Quality-Audit-Report.md
+|   |-- DOC-110-Dashboard-Revision-Log.md
+|   |-- DOC-120-Scope-and-Capability-Deep-Research-Report.md
+|   `-- assets\
+|       `-- dashboard-revisions\
+|           |-- 2026-04-14-stage-01-settings.png
+|           |-- 2026-04-14-stage-02-mission.png
+|           `-- 2026-04-14-stage-03-terminal.png
 |-- llama.cpp\
 |   `-- bin\
 |       |-- llama-cli.exe
@@ -115,7 +123,9 @@ D:\DnA AI
 |   |-- set-llama-env.ps1
 |   |-- list-agent-worktrees.ps1
 |   |-- new-agent-worktree.ps1
-|   `-- start-local-server.ps1
+|   |-- start-local-server.ps1
+|   |-- launch-control-center.ps1
+|   `-- start-visual-dashboard.ps1
 |-- agents\
 |   |-- orchestrator\
 |   |   |-- README.md
@@ -160,8 +170,18 @@ D:\DnA AI
 |       `-- ingestion-item.schema.json
 |-- platform\
 |   |-- README.md
-|   `-- patterns\
-|       `-- onyx-openhands-patterns.json
+|   |-- patterns\
+|   |   `-- onyx-openhands-patterns.json
+|   `-- dashboard\
+|       |-- index.html
+|       |-- settings.html
+|       |-- mission.html
+|       |-- terminal.html
+|       |-- styles.css
+|       |-- app.js
+|       |-- settings.js
+|       |-- mission.js
+|       `-- terminal.js
 |-- automation\
 |   |-- README.md
 |   `-- triggers\
@@ -280,3 +300,6 @@ A project state is considered conformant when:
 | 1.12.0  | 2026-04-14 | Team   | Added DOC-080 full-potential upgrade roadmap to controlled documentation structure |
 | 1.13.0  | 2026-04-14 | Team   | Added Phase 8 structure coverage for mesh-runtime module, persona/news/benchmark scripts, candidate-promotion policy, and runtime bridge/repair artifacts |
 | 1.14.0  | 2026-04-14 | Team   | Added DOC-090 project status report to controlled documentation structure |
+| 1.15.0  | 2026-04-14 | Team   | Added visual dashboard interface assets and local dashboard server script |
+| 1.16.0  | 2026-04-14 | Team   | Expanded control-center structure to multi-page settings/mission/terminal UI and added launcher script |
+| 1.17.0  | 2026-04-14 | Team   | Added quality/scope/dashboard-revision documentation set and dashboard screenshot asset paths |

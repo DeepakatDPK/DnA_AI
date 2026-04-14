@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.14.0`
+- Version: `1.16.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -46,6 +46,8 @@ Phase 3 tooling and browser scripts:
 
 - `D:\DnA AI\scripts\invoke-tool-router.ps1`
 - `D:\DnA AI\scripts\run-browser-agent.ps1`
+- `D:\DnA AI\scripts\start-visual-dashboard.ps1`
+- `D:\DnA AI\scripts\launch-control-center.ps1`
 - `D:\DnA AI\scripts\view-tool-log.ps1`
 
 Phase 4 operator mode and recovery scripts:
@@ -261,6 +263,32 @@ Browser-agent output includes `structured_evidence` with:
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\view-tool-log.ps1" -Last 20
 ```
+
+### 8.4 Launch visual mission-control dashboard
+
+Recommended app-style launcher:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\launch-control-center.ps1" `
+  -ProjectRoot "D:\DnA AI" `
+  -Port 8090
+```
+
+Direct server launch:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-visual-dashboard.ps1" `
+  -Port 8090 `
+  -OpenBrowser
+```
+
+Control-center pages:
+
+1. `http://127.0.0.1:8090/settings.html`
+2. `http://127.0.0.1:8090/mission.html`
+3. `http://127.0.0.1:8090/terminal.html`
+4. `http://127.0.0.1:8090/api/status`
+5. `http://127.0.0.1:8090/api/health`
 
 ## 9. Worktree Workflow for Parallel Agents
 
@@ -596,3 +624,5 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-candidate-p
 | 1.12.0  | 2026-04-14 | Team   | Added Phase 7 forecast adapter operations and provider policy controls |
 | 1.13.0  | 2026-04-14 | Team   | Added forecast-model installation operation and local model refresh recovery step |
 | 1.14.0  | 2026-04-14 | Team   | Added Phase 8 runbook coverage: neural mesh status, persona controls, news adapter operations, and benchmark/promotion governance flow |
+| 1.15.0  | 2026-04-14 | Team   | Added visual dashboard launch operation for live project/runtime monitoring |
+| 1.16.0  | 2026-04-14 | Team   | Added control-center launcher operation and documented multi-page settings/mission/terminal endpoints |

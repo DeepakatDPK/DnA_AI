@@ -1,0 +1,51 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DnA AI Control Center - Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">DnA AI</p>
+      <h1>Interactive Terminal</h1>
+      <p class="subtitle">Run commands and inspect live project behavior directly from the control center.</p>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-link" href="/settings.html">Settings</a>
+      <a class="nav-link" href="/mission.html">Live Mission</a>
+      <a class="nav-link is-active" href="/terminal.html">Terminal</a>
+    </nav>
+  </header>
+
+  <main class="page-grid">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Command Console</h2>
+        <span class="mono" id="terminalStatus">Ready</span>
+      </div>
+      <div class="terminal-presets">
+        <button class="chip" data-cmd="git status">git status</button>
+        <button class="chip" data-cmd="powershell -ExecutionPolicy Bypass -File scripts/get-operator-status.ps1">operator status</button>
+        <button class="chip" data-cmd="powershell -ExecutionPolicy Bypass -File scripts/get-neural-mesh-status.ps1">mesh status</button>
+        <button class="chip" data-cmd="powershell -ExecutionPolicy Bypass -File scripts/get-trading-status.ps1">trading status</button>
+        <button class="chip" data-cmd="powershell -ExecutionPolicy Bypass -File scripts/find-gguf-model.ps1">list models</button>
+      </div>
+      <div class="terminal-input-row">
+        <input id="cmdInput" type="text" placeholder="Type command and press Enter" />
+        <input id="timeoutInput" type="number" min="5" max="120" value="25" />
+        <button id="runBtn" class="btn btn-primary">Run</button>
+        <button id="clearBtn" class="btn">Clear</button>
+      </div>
+      <pre id="cmdOutput" class="terminal-output large">DnA AI terminal ready.</pre>
+    </section>
+  </main>
+
+  <script src="terminal.js"></script>
+</body>
+</html>

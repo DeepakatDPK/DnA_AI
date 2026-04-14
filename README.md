@@ -22,6 +22,9 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - Multi-agent master implementation plan: `documentation\DOC-070-Multi-Agent-Platform-Master-Plan.md`
 - Full-potential upgrade roadmap: `documentation\DOC-080-Full-Potential-Upgrade-Plan.md`
 - Current project status report: `documentation\DOC-090-Project-Status-Report.md`
+- Project quality audit report: `documentation\DOC-100-Project-Quality-Audit-Report.md`
+- Dashboard revision log with images: `documentation\DOC-110-Dashboard-Revision-Log.md`
+- Scope and capability deep research report: `documentation\DOC-120-Scope-and-Capability-Deep-Research-Report.md`
 
 ## Current Runtime Paths
 
@@ -51,6 +54,8 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\measure-context-efficiency.ps1`
 - `scripts\invoke-tool-router.ps1`
 - `scripts\run-browser-agent.ps1`
+- `scripts\start-visual-dashboard.ps1`
+- `scripts\launch-control-center.ps1`
 - `scripts\view-tool-log.ps1`
 - `scripts\set-operator-mode.ps1`
 - `scripts\get-operator-status.ps1`
@@ -215,6 +220,32 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-browser-agent.ps
 ```
 
 `run-browser-agent.ps1` now returns `structured_evidence` with extracted facts, risk flags, and confidence.
+
+Start visual dashboard:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-visual-dashboard.ps1" `
+  -Port 8090 `
+  -OpenBrowser
+```
+
+Control-center pages:
+
+- `http://127.0.0.1:8090/settings.html` (settings and model activation)
+- `http://127.0.0.1:8090/mission.html` (live mission and interconnection view)
+- `http://127.0.0.1:8090/terminal.html` (interactive command terminal)
+
+One-click launcher (recommended):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\launch-control-center.ps1" `
+  -ProjectRoot "D:\DnA AI" `
+  -Port 8090
+```
+
+Or double-click:
+
+- `D:\DnA AI\Open llama.cpp Terminal.lnk`
 
 View tool call logs:
 

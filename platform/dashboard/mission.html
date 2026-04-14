@@ -1,0 +1,135 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DnA AI Control Center - Live Mission</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">DnA AI</p>
+      <h1>Live Mission View</h1>
+      <p class="subtitle">Compact operational health, interconnections, and active profile context.</p>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-link" href="/settings.html">Settings</a>
+      <a class="nav-link is-active" href="/mission.html">Live Mission</a>
+      <a class="nav-link" href="/terminal.html">Terminal</a>
+    </nav>
+  </header>
+
+  <main class="page-grid">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Mission Controls</h2>
+        <span class="mono" id="syncStatus">Connected</span>
+      </div>
+      <div class="actions-row compact-row">
+        <button id="refreshBtn" class="btn btn-primary">Refresh</button>
+        <label class="mono" for="refreshSelect">Auto:</label>
+        <select id="refreshSelect">
+          <option value="5">5s</option>
+          <option value="10" selected>10s</option>
+          <option value="30">30s</option>
+          <option value="0">Manual</option>
+        </select>
+        <span class="mono" id="profileBadge">profile: --</span>
+      </div>
+      <div id="kpiGrid" class="kpi-grid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Interconnection Map</h2>
+        <span class="mono" id="mapMode">--</span>
+      </div>
+      <svg id="meshMap" class="mesh-map" viewBox="0 0 980 360" role="img" aria-label="System interconnection map"></svg>
+      <p class="hint">Mode highlights different pathways: Interaction, Research, and Trading AI.</p>
+    </section>
+
+    <section class="panel two-col">
+      <div>
+        <div class="panel-head">
+          <h2>Top Active Models</h2>
+          <span class="mono" id="activeModelCount">--</span>
+        </div>
+        <div class="table-wrap compact">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Purpose</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="activeModelTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="panel-head">
+          <h2>Gate Snapshot</h2>
+          <span class="mono" id="gateCount">--</span>
+        </div>
+        <div class="table-wrap compact">
+          <table>
+            <thead>
+              <tr>
+                <th>Gate</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="gateTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel two-col">
+      <div>
+        <div class="panel-head">
+          <h2>Recent Jobs</h2>
+          <span class="mono" id="jobCount">--</span>
+        </div>
+        <div class="table-wrap compact">
+          <table>
+            <thead>
+              <tr>
+                <th>Job</th>
+                <th>Approved</th>
+                <th>Token %</th>
+              </tr>
+            </thead>
+            <tbody id="jobTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="panel-head">
+          <h2>Recent Repairs</h2>
+          <span class="mono" id="repairCount">--</span>
+        </div>
+        <div class="table-wrap compact">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Job</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="repairTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="mission.js"></script>
+</body>
+</html>
