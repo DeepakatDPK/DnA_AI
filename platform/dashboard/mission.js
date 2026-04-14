@@ -20,7 +20,7 @@ function badge(status) {
   const s = String(status || "unknown").toLowerCase();
   let cls = "badge-warn";
   if (s.includes("downloaded") || s.includes("complete") || s.includes("pass") || s.includes("active")) cls = "badge-ok";
-  if (s.includes("lock") || s.includes("fail") || s.includes("down") || s.includes("disabled")) cls = "badge-bad";
+  if (s.includes("lock") || s.includes("fail") || s.includes("down") || s.includes("disabled") || s.includes("offline") || s.includes("inactive")) cls = "badge-bad";
   return `<span class="badge ${cls}">${escapeHtml(status)}</span>`;
 }
 

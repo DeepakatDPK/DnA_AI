@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.15.0`
+- Version: `1.17.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -182,11 +182,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-visual-dashboa
 
 Dashboard endpoints:
 
-1. `http://127.0.0.1:8090/settings.html`
+1. `http://127.0.0.1:8090/settings.html` (Welcome Home with project status + full activate/deactivate controls)
 2. `http://127.0.0.1:8090/mission.html`
 3. `http://127.0.0.1:8090/terminal.html`
 4. `http://127.0.0.1:8090/api/status`
 5. `http://127.0.0.1:8090/api/health`
+6. `http://127.0.0.1:8090/api/project/activate` (POST)
+7. `http://127.0.0.1:8090/api/project/deactivate` (POST)
 
 Terminal security policy source:
 
@@ -457,6 +459,18 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-candidate-p
   -BenchmarkReport "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
 ```
 
+For a local API-backed benchmark run against `llama-server` with one alias routed to all roles:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-platform-benchmarks.ps1" `
+  -SampleTasks 5 `
+  -ExecutionMode local-server `
+  -ApiBaseUrl "http://127.0.0.1:8091/v1" `
+  -ModelAlias "local-llm" `
+  -UseSingleModelAlias `
+  -OutputFile "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
+```
+
 Governance files:
 
 1. `D:\DnA AI\governance\candidate-promotion-policy.json`
@@ -490,3 +504,5 @@ Governance files:
 | 1.13.0  | 2026-04-14 | Team   | Added app-style launcher integration and updated dashboard mapping to settings/mission/terminal multi-page control center |
 | 1.14.0  | 2026-04-14 | Team   | Added multi-tab control-center launch option for opening all dashboard pages together in browser workflow |
 | 1.15.0  | 2026-04-14 | Team   | Added terminal-policy security integration, quality-gate automation commands, dashboard regression workflow, and live-trading readiness integration |
+| 1.16.0  | 2026-04-14 | Team   | Added local-server benchmark integration pattern with execution-mode and single-model-alias routing for readiness evidence |
+| 1.17.0  | 2026-04-14 | Team   | Updated control-center integration for Welcome Home status view and full project activate/deactivate runtime API flow |

@@ -1,9 +1,11 @@
-﻿const el = (id) => document.getElementById(id);
+const el = (id) => document.getElementById(id);
 
 const state = {
   settings: null,
+  status: null,
   selectedProfile: "interaction",
 };
+
 const TOKEN_STORAGE_KEY = "dna_control_center_token";
 
 function getTokenValue() {
@@ -32,13 +34,33 @@ function escapeHtml(v) {
 function badge(status) {
   const s = String(status || "unknown").toLowerCase();
   let cls = "badge-warn";
-  if (s.includes("downloaded") || s.includes("complete") || s.includes("pass")) cls = "badge-ok";
-  if (s.includes("lock") || s.includes("fail") || s.includes("down")) cls = "badge-bad";
+  if (s.includes("live") || s.includes("active") || s.includes("pass") || s.includes("present")) cls = "badge-ok";
+  if (s.includes("offline") || s.includes("inactive") || s.includes("lock") || s.includes("fail") || s.includes("down") || s.includes("disabled") || s.includes("missing")) cls = "badge-bad";
   return `<span class="badge ${cls}">${escapeHtml(status)}</span>`;
+}
+
+function fmtN(v, d = 0) {
+  const n = Number(v || 0);
+  if (Number.isNaN(n)) return "0";
+  return n.toFixed(d);
+}
+
+function setSaveStatus(text) {
+  el("saveStatus").textContent = text;
+}
+
+function setProjectActionStatus(text) {
+  el("projectActionStatus").textContent = text;
 }
 
 async function fetchSettings() {
   const res = await fetch("/api/settings", { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+async function fetchStatus() {
+  const res = await fetch("/api/status", { cache: "no-store" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -65,6 +87,41 @@ function renderProfiles(settings) {
   });
 }
 
+function renderHome(statusPayload, settings) {
+  const env = statusPayload?.environment || {};
+  const generatedAt = statusPayload?.generated_at || "--";
+  el("homeHeartbeat").textContent = `last sync: ${generatedAt}`;
+
+  const ports = Array.isArray(env.local_server_ports) && env.local_server_ports.length
+    ? env.local_server_ports.join(", ")
+    : "--";
+  const aliases = Array.isArray(env.local_server_aliases) && env.local_server_aliases.length
+    ? env.local_server_aliases.join(", ")
+    : "--";
+
+  const cards = [
+    { title: "Project", valueHtml: badge(env.project_active ? "Active" : "Inactive") },
+    { title: "Dashboard", valueHtml: badge(env.dashboard_active ? "Active" : "Offline") },
+    { title: "Llama Env", valueHtml: badge(env.llama_environment_active ? "Active" : "Offline") },
+    { title: "Agent Tools Env", valueHtml: badge(env.agent_tools_environment_active ? "Active" : "Offline") },
+    { title: "Local LLM Server", valueHtml: badge(env.local_server_running ? "Live" : "Offline") },
+    { title: "Live Models", valueHtml: `${fmtN(env.models_live_count, 0)} / ${fmtN(env.models_total_count, 0)}` },
+    { title: "Server Ports", valueHtml: escapeHtml(ports) },
+    { title: "Server Aliases", valueHtml: escapeHtml(aliases) },
+    { title: "Profile", valueHtml: escapeHtml(settings?.active_profile || state.selectedProfile || "interaction") },
+    { title: "Uptime", valueHtml: `${fmtN(env.dashboard_uptime_sec, 0)} sec` },
+  ];
+
+  el("homeStatusGrid").innerHTML = cards
+    .map((card) => `
+      <article class="kpi">
+        <p class="kpi-title">${escapeHtml(card.title)}</p>
+        <p class="kpi-value">${card.valueHtml}</p>
+      </article>
+    `)
+    .join("");
+}
+
 function renderModels(settings) {
   const rows = (settings.models || []).map((m, idx) => {
     const options = (settings.purpose_options || []).map((o) => {
@@ -72,8 +129,9 @@ function renderModels(settings) {
       return `<option value="${escapeHtml(o)}" ${sel}>${escapeHtml(o)}</option>`;
     }).join("");
 
+    const storage = m.downloaded ? "Present" : "Missing";
     return `
-      <tr data-index="${idx}" data-folder="${escapeHtml(m.folder)}">
+      <tr data-index="${idx}" data-folder="${escapeHtml(m.folder)}" data-downloaded="${m.downloaded ? "true" : "false"}">
         <td>${escapeHtml(m.folder)}</td>
         <td><input type="checkbox" class="model-enabled" ${m.enabled ? "checked" : ""} /></td>
         <td>
@@ -81,7 +139,8 @@ function renderModels(settings) {
             ${options}
           </select>
         </td>
-        <td>${badge(m.status)}</td>
+        <td>${badge(m.status || "Offline")}</td>
+        <td>${badge(storage)}</td>
         <td>${escapeHtml(String(m.gguf_files || 0))}</td>
         <td>${Number(m.size_gb || 0).toFixed(2)}</td>
       </tr>
@@ -91,7 +150,8 @@ function renderModels(settings) {
   el("modelTable").innerHTML = rows.join("");
 
   const enabledCount = (settings.models || []).filter((x) => x.enabled).length;
-  el("modelSummary").textContent = `${enabledCount} enabled / ${(settings.models || []).length} total`;
+  const liveCount = (settings.models || []).filter((x) => String(x.status || "").toLowerCase() === "live").length;
+  el("modelSummary").textContent = `${liveCount} live / ${enabledCount} enabled / ${(settings.models || []).length} total`;
 }
 
 function buildPayload() {
@@ -106,6 +166,10 @@ function buildPayload() {
   return {
     active_profile: state.selectedProfile,
     models: modelRows,
+    local_server_port: state.settings?.local_server_port || 8091,
+    local_server_alias: state.settings?.local_server_alias || "local-llm",
+    performance_profile: state.settings?.performance_profile || "dynamic-max",
+    auto_start_local_server: state.settings?.auto_start_local_server !== false,
   };
 }
 
@@ -128,11 +192,21 @@ async function saveSettings() {
   return out.settings;
 }
 
-async function activateAndOpen() {
+async function refreshHome() {
+  const [settings, status] = await Promise.all([fetchSettings(), fetchStatus()]);
+  state.settings = settings;
+  state.status = status;
+  state.selectedProfile = settings.active_profile || "interaction";
+  renderProfiles(settings);
+  renderModels(settings);
+  renderHome(status, settings);
+}
+
+async function callProjectAction(endpoint) {
   const payload = buildPayload();
   payload.active_profile = state.selectedProfile;
 
-  const res = await fetch("/api/activate", {
+  const res = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -140,9 +214,15 @@ async function activateAndOpen() {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
   const out = await res.json();
-  if (!out.ok) throw new Error(out.error || "activate failed");
+  if (!out.ok) throw new Error(out.error || "project action failed");
 
-  window.location.href = out.mission_url || "/mission.html";
+  state.settings = out.settings || state.settings;
+  if (state.settings) {
+    state.selectedProfile = state.settings.active_profile || state.selectedProfile;
+  }
+
+  await refreshHome();
+  return out;
 }
 
 function appendTerminal(text) {
@@ -209,12 +289,23 @@ function wireTerminal() {
 }
 
 function wireActions() {
+  el("homeRefreshBtn").addEventListener("click", async () => {
+    setProjectActionStatus("Refreshing...");
+    try {
+      await refreshHome();
+      setProjectActionStatus("Status refreshed.");
+    } catch (err) {
+      setProjectActionStatus(`Refresh failed: ${err.message}`);
+    }
+  });
+
   el("enableAllBtn").addEventListener("click", () => {
-    document.querySelectorAll(".model-enabled").forEach((box) => {
-      const row = box.closest("tr");
-      const statusCell = row.children[3]?.textContent || "";
-      if (statusCell.toLowerCase().includes("downloaded")) {
-        box.checked = true;
+    document.querySelectorAll("#modelTable tr").forEach((row) => {
+      if (row.dataset.downloaded === "true") {
+        const box = row.querySelector(".model-enabled");
+        if (box) {
+          box.checked = true;
+        }
       }
     });
   });
@@ -226,38 +317,56 @@ function wireActions() {
   });
 
   el("saveBtn").addEventListener("click", async () => {
-    el("saveStatus").textContent = "Saving...";
+    setSaveStatus("Saving...");
     try {
       await saveSettings();
-      el("saveStatus").textContent = "Saved";
+      await refreshHome();
+      setSaveStatus("Saved.");
     } catch (err) {
-      el("saveStatus").textContent = `Save failed: ${err.message}`;
+      setSaveStatus(`Save failed: ${err.message}`);
     }
   });
 
-  el("activateBtn").addEventListener("click", async () => {
-    el("saveStatus").textContent = "Activating...";
+  el("activateProjectBtn").addEventListener("click", async () => {
+    setProjectActionStatus("Activating full project...");
     try {
       await saveSettings();
-      await activateAndOpen();
+      const out = await callProjectAction("/api/project/activate");
+      if (out?.server?.ready) {
+        setProjectActionStatus("Project activated. Local server is live.");
+      } else if (out?.server?.error) {
+        setProjectActionStatus(`Project active, server note: ${out.server.error}`);
+      } else {
+        setProjectActionStatus("Project activated.");
+      }
     } catch (err) {
-      el("saveStatus").textContent = `Activation failed: ${err.message}`;
+      setProjectActionStatus(`Activation failed: ${err.message}`);
     }
+  });
+
+  el("deactivateProjectBtn").addEventListener("click", async () => {
+    setProjectActionStatus("Deactivating full project...");
+    try {
+      await callProjectAction("/api/project/deactivate");
+      setProjectActionStatus("Project deactivated. Local server stopped.");
+    } catch (err) {
+      setProjectActionStatus(`Deactivation failed: ${err.message}`);
+    }
+  });
+
+  el("openMissionBtn").addEventListener("click", () => {
+    window.location.href = `/mission.html?profile=${encodeURIComponent(state.selectedProfile || "interaction")}`;
   });
 }
 
 async function init() {
   try {
-    const settings = await fetchSettings();
-    state.settings = settings;
-    state.selectedProfile = settings.active_profile || "interaction";
-
-    renderProfiles(settings);
-    renderModels(settings);
+    await refreshHome();
     wireActions();
     wireTerminal();
   } catch (err) {
-    el("saveStatus").textContent = `Load failed: ${err.message}`;
+    setProjectActionStatus(`Load failed: ${err.message}`);
+    setSaveStatus(`Load failed: ${err.message}`);
   }
 }
 

@@ -1,6 +1,11 @@
 param(
     [int]$SampleTasks = 5,
     [switch]$IncludeTradingCheck,
+    [ValidateSet("simulate", "local-server")]
+    [string]$ExecutionMode = "simulate",
+    [string]$ApiBaseUrl = "http://127.0.0.1:8080/v1",
+    [string]$ModelAlias = "local-llm",
+    [switch]$UseSingleModelAlias,
     [string]$OutputFile = ""
 )
 
@@ -35,7 +40,18 @@ $results = New-Object System.Collections.Generic.List[object]
 foreach ($task in $selected) {
     $jobId = "bench-" + (Get-Date -Format "yyyyMMdd-HHmmss-fff")
     try {
-        & $runner -Task $task -Mode simulate -JobId $jobId -EnableRepair -MaxRepairCycles 2 -Persona balanced | Out-Null
+        $runnerArgs = @{
+            Task = $task
+            Mode = $ExecutionMode
+            JobId = $jobId
+            EnableRepair = $true
+            MaxRepairCycles = 2
+            Persona = "balanced"
+            ApiBaseUrl = $ApiBaseUrl
+            ModelAlias = $ModelAlias
+            UseSingleModelAlias = [bool]$UseSingleModelAlias
+        }
+        & $runner @runnerArgs | Out-Null
         $summaryPath = Join-Path (Join-Path $jobsRoot $jobId) "summary.json"
         $tokenReduction = 0
         $approved = $false
@@ -96,6 +112,10 @@ if ($completed -gt 0) {
 
 $report = [PSCustomObject]@{
     generated_at = (Get-Date).ToString("s")
+    execution_mode = $ExecutionMode
+    api_base_url = $ApiBaseUrl
+    model_alias = $ModelAlias
+    use_single_model_alias = [bool]$UseSingleModelAlias
     sample_tasks = $SampleTasks
     completed = $completed
     review_approved = $approvedCount

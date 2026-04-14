@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.18.0`
+- Version: `1.20.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -299,11 +299,13 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-visual-dashboa
 
 Control-center pages:
 
-1. `http://127.0.0.1:8090/settings.html`
+1. `http://127.0.0.1:8090/settings.html` (Welcome Home with project status + full activate/deactivate controls)
 2. `http://127.0.0.1:8090/mission.html`
 3. `http://127.0.0.1:8090/terminal.html`
 4. `http://127.0.0.1:8090/api/status`
 5. `http://127.0.0.1:8090/api/health`
+6. `http://127.0.0.1:8090/api/project/activate` (POST)
+7. `http://127.0.0.1:8090/api/project/deactivate` (POST)
 
 ## 9. Worktree Workflow for Parallel Agents
 
@@ -592,6 +594,18 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-platform-benchma
   -OutputFile "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
 ```
 
+For real local-server benchmark evidence (single alias routed across planner/executor/reviewer):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-platform-benchmarks.ps1" `
+  -SampleTasks 5 `
+  -ExecutionMode local-server `
+  -ApiBaseUrl "http://127.0.0.1:8091/v1" `
+  -ModelAlias "local-llm" `
+  -UseSingleModelAlias `
+  -OutputFile "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
+```
+
 ### 14.2 Evaluate candidate profile against promotion policy
 
 ```powershell
@@ -677,3 +691,5 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-live-tradin
 | 1.16.0  | 2026-04-14 | Team   | Added control-center launcher operation and documented multi-page settings/mission/terminal endpoints |
 | 1.17.0  | 2026-04-14 | Team   | Added multi-tab launcher operation (`-OpenAllTabs`) for opening settings, mission, and terminal pages together |
 | 1.18.0  | 2026-04-14 | Team   | Added quality-gate automation operations, dashboard regression capture/compare flow, terminal-policy troubleshooting, and live-trading readiness evaluation runbook steps |
+| 1.19.0  | 2026-04-14 | Team   | Added local-server benchmark run pattern with execution-mode and single-model-alias options for readiness evidence generation |
+| 1.20.0  | 2026-04-14 | Team   | Updated settings page to Welcome Home project status center with full activate/deactivate runtime controls and new project activation API endpoints |

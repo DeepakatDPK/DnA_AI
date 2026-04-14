@@ -626,6 +626,14 @@ function Get-ModelSnapshot {
     }
 
     $registry = Parse-ModelRegistryTable -ReadmePath $readmePath
+    $llamaRuntime = Get-LlamaServerRuntime
+    $liveMap = @{}
+    foreach ($folder in @($llamaRuntime.live_model_folders)) {
+        if (-not [string]::IsNullOrWhiteSpace([string]$folder)) {
+            $liveMap[[string]$folder.ToLowerInvariant()] = $true
+        }
+    }
+
     $dirs = @(Get-ChildItem -Path $modelsRoot -Directory)
     $items = @()
 
@@ -637,18 +645,24 @@ function Get-ModelSnapshot {
             $sizeBytes = 0
         }
 
-        $status = "Unknown"
+        $availabilityStatus = "Unknown"
         $capability = ""
         $notes = ""
         if ($registry.ContainsKey($dir.Name)) {
-            $status = [string]$registry[$dir.Name].status
+            $availabilityStatus = [string]$registry[$dir.Name].status
             $capability = [string]$registry[$dir.Name].capability
             $notes = [string]$registry[$dir.Name].notes
         }
 
+        $runtimeStatus = "Offline"
+        if ($liveMap.ContainsKey($dir.Name.ToLowerInvariant())) {
+            $runtimeStatus = "Live"
+        }
+
         $items += [PSCustomObject]@{
             folder = $dir.Name
-            status = $status
+            status = $runtimeStatus
+            availability_status = $availabilityStatus
             capability = $capability
             gguf_files = $ggufFiles.Count
             size_gb = [Math]::Round(([double]$sizeBytes / 1GB), 2)
@@ -662,7 +676,7 @@ function Get-ModelSnapshot {
     foreach ($item in $items) {
         $totalGguf += [int]$item.gguf_files
         $totalSize += [double]$item.size_gb
-        if ([string]$item.status -eq "Downloaded") {
+        if ([string]$item.availability_status -eq "Downloaded") {
             $downloaded++
         }
     }
@@ -845,6 +859,217 @@ function Get-DefaultModelPurpose {
     return "general-chat"
 }
 
+function Test-DirectoryInPath {
+    param(
+        [string]$DirectoryPath
+    )
+
+    if ([string]::IsNullOrWhiteSpace($DirectoryPath)) {
+        return $false
+    }
+
+    $target = [string]$DirectoryPath
+    if ($target.EndsWith("\")) {
+        $target = $target.TrimEnd("\")
+    }
+
+    foreach ($entry in @($env:Path -split ";")) {
+        if ([string]::IsNullOrWhiteSpace($entry)) {
+            continue
+        }
+        $candidate = [string]$entry
+        if ($candidate.EndsWith("\")) {
+            $candidate = $candidate.TrimEnd("\")
+        }
+        if ($candidate -ieq $target) {
+            return $true
+        }
+    }
+
+    return $false
+}
+
+function Get-LlamaServerRuntime {
+    $instances = @()
+
+    $procs = @()
+    try {
+        $procs = @(Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'" -ErrorAction SilentlyContinue)
+    } catch {
+        $procs = @()
+    }
+
+    foreach ($proc in $procs) {
+        $cmd = [string]$proc.CommandLine
+        if ([string]::IsNullOrWhiteSpace($cmd)) {
+            continue
+        }
+
+        $modelPath = ""
+        $alias = ""
+        $port = 8080
+
+        if ($cmd -match '(?i)(?:^|\s)-m\s+("([^"]+)"|(\S+))') {
+            $modelPath = if ($Matches[2]) { [string]$Matches[2] } else { [string]$Matches[3] }
+        }
+        if ($cmd -match '(?i)(?:^|\s)-a\s+("([^"]+)"|(\S+))') {
+            $alias = if ($Matches[2]) { [string]$Matches[2] } else { [string]$Matches[3] }
+        }
+        if ($cmd -match '(?i)(?:^|\s)--port\s+(\d+)') {
+            try {
+                $port = [int]$Matches[1]
+            } catch {
+                $port = 8080
+            }
+        }
+
+        $modelFolder = ""
+        if (-not [string]::IsNullOrWhiteSpace($modelPath)) {
+            try {
+                $resolvedModel = $modelPath
+                if (Test-Path -LiteralPath $modelPath) {
+                    $resolvedModel = (Resolve-Path -LiteralPath $modelPath).Path
+                }
+                $parentDir = Split-Path -Parent $resolvedModel
+                if (-not [string]::IsNullOrWhiteSpace($parentDir)) {
+                    $modelFolder = Split-Path -Leaf $parentDir
+                }
+            } catch {
+                $modelFolder = ""
+            }
+        }
+
+        $instances += [PSCustomObject]@{
+            pid = [int]$proc.ProcessId
+            model_path = $modelPath
+            model_folder = $modelFolder
+            alias = $alias
+            port = $port
+            command_line = $cmd
+        }
+    }
+
+    $liveFolders = @(
+        $instances |
+        Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.model_folder) } |
+        Select-Object -ExpandProperty model_folder -Unique
+    )
+    $ports = @(
+        $instances |
+        Select-Object -ExpandProperty port -Unique |
+        Sort-Object
+    )
+    $aliases = @(
+        $instances |
+        Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.alias) } |
+        Select-Object -ExpandProperty alias -Unique
+    )
+
+    return [PSCustomObject]@{
+        running = ($instances.Count -gt 0)
+        process_count = $instances.Count
+        instances = @($instances)
+        live_model_folders = @($liveFolders)
+        ports = @($ports)
+        aliases = @($aliases)
+    }
+}
+
+function Get-FirstGgufFromFolder {
+    param(
+        [string]$FolderPath
+    )
+
+    if (-not (Test-Path -LiteralPath $FolderPath -PathType Container)) {
+        return ""
+    }
+
+    $gguf = @(Get-ChildItem -Path $FolderPath -Recurse -File -Filter *.gguf -ErrorAction SilentlyContinue | Sort-Object FullName)
+    if (-not $gguf) {
+        return ""
+    }
+
+    $nonShard = @($gguf | Where-Object { $_.Name -notmatch '-\d{5}-of-\d{5}\.gguf$' })
+    if ($nonShard.Count -gt 0) {
+        return [string]$nonShard[0].FullName
+    }
+
+    return [string]$gguf[0].FullName
+}
+
+function Resolve-ActivationModelPath {
+    param(
+        [psobject]$Settings
+    )
+
+    $modelsRoot = Join-Path $projectRoot "Models"
+    $orderedFolders = @()
+
+    if ($Settings -and $Settings.models) {
+        foreach ($m in @($Settings.models | Where-Object { [bool]$_.enabled -eq $true })) {
+            if ($m.folder) {
+                $orderedFolders += [string]$m.folder
+            }
+        }
+    }
+
+    foreach ($folder in $orderedFolders) {
+        $candidateFolder = Join-Path $modelsRoot $folder
+        $path = Get-FirstGgufFromFolder -FolderPath $candidateFolder
+        if (-not [string]::IsNullOrWhiteSpace($path)) {
+            return $path
+        }
+    }
+
+    return ""
+}
+
+function Get-ApiModels {
+    param(
+        [string]$ApiBaseUrl
+    )
+
+    try {
+        return (Invoke-RestMethod -Method Get -Uri ($ApiBaseUrl + "/models") -TimeoutSec 3)
+    } catch {
+        return $null
+    }
+}
+
+function Test-ApiAlias {
+    param(
+        [psobject]$ModelsResponse,
+        [string]$Alias
+    )
+
+    if (-not $ModelsResponse) {
+        return $false
+    }
+
+    if ($ModelsResponse.data) {
+        foreach ($entry in @($ModelsResponse.data)) {
+            if ([string]$entry.id -ieq $Alias) {
+                return $true
+            }
+            foreach ($a in @($entry.aliases)) {
+                if ([string]$a -ieq $Alias) {
+                    return $true
+                }
+            }
+        }
+    }
+
+    if ($ModelsResponse.models) {
+        foreach ($entry in @($ModelsResponse.models)) {
+            if ([string]$entry.name -ieq $Alias -or [string]$entry.model -ieq $Alias) {
+                return $true
+            }
+        }
+    }
+
+    return $false
+}
+
 function Get-ControlCenterSettings {
     $profiles = Get-ControlProfiles
     $profileIds = @($profiles | ForEach-Object { $_.id })
@@ -867,6 +1092,36 @@ function Get-ControlCenterSettings {
         $activatedAt = [string]$stored.activated_at
     }
 
+    $localServerPort = 8091
+    if ($stored -and (Test-HasProperty -Object $stored -Name "local_server_port")) {
+        try {
+            $candidatePort = [int]$stored.local_server_port
+            if ($candidatePort -ge 1 -and $candidatePort -le 65535) {
+                $localServerPort = $candidatePort
+            }
+        } catch {
+            $localServerPort = 8091
+        }
+    }
+
+    $localServerAlias = "local-llm"
+    if ($stored -and $stored.local_server_alias) {
+        $localServerAlias = [string]$stored.local_server_alias
+    }
+
+    $performanceProfile = "dynamic-max"
+    if ($stored -and $stored.performance_profile) {
+        $candidate = ([string]$stored.performance_profile).ToLowerInvariant()
+        if ($candidate -in @("nvidia-max", "dynamic-max", "balanced", "cpu-only")) {
+            $performanceProfile = $candidate
+        }
+    }
+
+    $autoStartLocalServer = $true
+    if ($stored -and (Test-HasProperty -Object $stored -Name "auto_start_local_server")) {
+        $autoStartLocalServer = [bool]$stored.auto_start_local_server
+    }
+
     $storedMap = @{}
     if ($stored -and $stored.models) {
         foreach ($m in @($stored.models)) {
@@ -877,11 +1132,19 @@ function Get-ControlCenterSettings {
     }
 
     $modelSnapshot = Get-ModelSnapshot
+    $llamaRuntime = Get-LlamaServerRuntime
+    $liveMap = @{}
+    foreach ($folder in @($llamaRuntime.live_model_folders)) {
+        if (-not [string]::IsNullOrWhiteSpace([string]$folder)) {
+            $liveMap[[string]$folder.ToLowerInvariant()] = $true
+        }
+    }
     $models = @()
 
     foreach ($item in @($modelSnapshot.items)) {
         $folder = [string]$item.folder
-        $enabled = ([string]$item.status -eq "Downloaded")
+        $isDownloaded = ([int]$item.gguf_files -gt 0 -or [string]$item.availability_status -eq "Downloaded")
+        $enabled = $isDownloaded
         $purpose = Get-DefaultModelPurpose -Folder $folder
 
         if ($storedMap.ContainsKey($folder)) {
@@ -894,11 +1157,18 @@ function Get-ControlCenterSettings {
             }
         }
 
+        $runtimeStatus = "Offline"
+        if ($liveMap.ContainsKey($folder.ToLowerInvariant())) {
+            $runtimeStatus = "Live"
+        }
+
         $models += [PSCustomObject]@{
             folder = $folder
             enabled = $enabled
             purpose = $purpose
-            status = [string]$item.status
+            status = $runtimeStatus
+            availability_status = [string]$item.availability_status
+            downloaded = [bool]$isDownloaded
             gguf_files = [int]$item.gguf_files
             size_gb = [double]$item.size_gb
         }
@@ -909,6 +1179,10 @@ function Get-ControlCenterSettings {
         active_profile = $activeProfile
         mission_active = $missionActive
         activated_at = $activatedAt
+        local_server_port = $localServerPort
+        local_server_alias = $localServerAlias
+        performance_profile = $performanceProfile
+        auto_start_local_server = $autoStartLocalServer
         updated_at = if ($stored -and $stored.updated_at) { [string]$stored.updated_at } else { "" }
         profiles = $profiles
         purpose_options = $purposeOptions
@@ -941,6 +1215,52 @@ function Save-ControlCenterSettings {
     }
     if ($missionActive -and [string]::IsNullOrWhiteSpace($activatedAt)) {
         $activatedAt = (Get-Date).ToString("s")
+    }
+
+    $localServerPort = 8091
+    if ($current -and (Test-HasProperty -Object $current -Name "local_server_port")) {
+        try {
+            $localServerPort = [int]$current.local_server_port
+        } catch {
+            $localServerPort = 8091
+        }
+    }
+    if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "local_server_port")) {
+        try {
+            $candidatePort = [int]$Incoming.local_server_port
+            if ($candidatePort -ge 1 -and $candidatePort -le 65535) {
+                $localServerPort = $candidatePort
+            }
+        } catch {
+            # Keep current/default.
+        }
+    }
+
+    $localServerAlias = "local-llm"
+    if ($current -and $current.local_server_alias) {
+        $localServerAlias = [string]$current.local_server_alias
+    }
+    if ($Incoming -and $Incoming.local_server_alias) {
+        $localServerAlias = [string]$Incoming.local_server_alias
+    }
+
+    $performanceProfile = "dynamic-max"
+    if ($current -and $current.performance_profile) {
+        $performanceProfile = [string]$current.performance_profile
+    }
+    if ($Incoming -and $Incoming.performance_profile) {
+        $candidateProfile = ([string]$Incoming.performance_profile).ToLowerInvariant()
+        if ($candidateProfile -in @("nvidia-max", "dynamic-max", "balanced", "cpu-only")) {
+            $performanceProfile = $candidateProfile
+        }
+    }
+
+    $autoStartLocalServer = $true
+    if ($current -and (Test-HasProperty -Object $current -Name "auto_start_local_server")) {
+        $autoStartLocalServer = [bool]$current.auto_start_local_server
+    }
+    if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "auto_start_local_server")) {
+        $autoStartLocalServer = [bool]$Incoming.auto_start_local_server
     }
 
     $incomingMap = @{}
@@ -980,12 +1300,318 @@ function Save-ControlCenterSettings {
         active_profile = $activeProfile
         mission_active = $missionActive
         activated_at = $activatedAt
+        local_server_port = $localServerPort
+        local_server_alias = $localServerAlias
+        performance_profile = $performanceProfile
+        auto_start_local_server = $autoStartLocalServer
         updated_at = (Get-Date).ToString("s")
         models = @($persistModels)
     }
 
     Write-JsonFile -Path $controlSettingsPath -Object $persist
     return (Get-ControlCenterSettings)
+}
+
+function Get-ProjectEnvironmentStatus {
+    param(
+        [psobject]$ControlSettings = $null
+    )
+
+    if (-not $ControlSettings) {
+        $ControlSettings = Get-ControlCenterSettings
+    }
+
+    $llamaRuntime = Get-LlamaServerRuntime
+
+    $llamaBin = Join-Path $projectRoot "llama.cpp\bin"
+    $llamaModelsVar = [string]$env:LLAMA_MODELS_DIR
+    $llamaPathActive = Test-DirectoryInPath -DirectoryPath $llamaBin
+    $llamaEnvActive = [bool]$llamaRuntime.running
+    if (-not $llamaEnvActive) {
+        $llamaEnvActive = ($llamaPathActive -and -not [string]::IsNullOrWhiteSpace($llamaModelsVar))
+    }
+
+    $toolChecks = [ordered]@{
+        worktrunk = $false
+        aider = $false
+        opencode = $false
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace([string]$env:DNA_WORKTRUNK_EXE)) {
+        $toolChecks.worktrunk = $true
+    } elseif ((Get-Command git-wt -ErrorAction SilentlyContinue) -or (Get-Command wt -ErrorAction SilentlyContinue)) {
+        $toolChecks.worktrunk = $true
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace([string]$env:DNA_AIDER_EXE)) {
+        $toolChecks.aider = $true
+    } elseif (Get-Command aider -ErrorAction SilentlyContinue) {
+        $toolChecks.aider = $true
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace([string]$env:DNA_OPENCODE_EXE)) {
+        $toolChecks.opencode = $true
+    } elseif (Get-Command opencode -ErrorAction SilentlyContinue) {
+        $toolChecks.opencode = $true
+    }
+
+    $agentToolCount = @($toolChecks.Values | Where-Object { $_ -eq $true }).Count
+    $agentEnvActive = ($agentToolCount -gt 0)
+
+    $models = @()
+    if ($ControlSettings -and $ControlSettings.models) {
+        $models = @($ControlSettings.models)
+    }
+    $totalModels = $models.Count
+    $liveModels = @($models | Where-Object { ([string]$_.status).ToLowerInvariant() -eq "live" }).Count
+    $enabledModels = @($models | Where-Object { [bool]$_.enabled -eq $true }).Count
+
+    return [PSCustomObject]@{
+        project_active = if ($ControlSettings -and (Test-HasProperty -Object $ControlSettings -Name "mission_active")) { [bool]$ControlSettings.mission_active } else { $false }
+        dashboard_active = $true
+        dashboard_uptime_sec = [int]((Get-Date) - $script:DashboardStartedAt).TotalSeconds
+        llama_environment_active = $llamaEnvActive
+        llama_path_in_env = $llamaPathActive
+        llama_models_dir_env = $llamaModelsVar
+        local_server_running = [bool]$llamaRuntime.running
+        local_server_process_count = [int]$llamaRuntime.process_count
+        local_server_ports = @($llamaRuntime.ports)
+        local_server_aliases = @($llamaRuntime.aliases)
+        live_model_folders = @($llamaRuntime.live_model_folders)
+        agent_tools_environment_active = $agentEnvActive
+        agent_tools_available = [PSCustomObject]$toolChecks
+        agent_tools_available_count = $agentToolCount
+        models_live_count = $liveModels
+        models_enabled_count = $enabledModels
+        models_total_count = $totalModels
+    }
+}
+
+function Start-ProjectLocalServer {
+    param(
+        [string]$ModelPath,
+        [int]$Port = 8091,
+        [string]$Alias = "local-llm",
+        [string]$PerformanceProfile = "dynamic-max",
+        [int]$StartupTimeoutSec = 90
+    )
+
+    $startServerScript = Join-Path $projectRoot "scripts\start-local-server.ps1"
+    if (-not (Test-Path -LiteralPath $startServerScript -PathType Leaf)) {
+        return [PSCustomObject]@{
+            started = $false
+            ready = $false
+            reused = $false
+            port = $Port
+            alias = $Alias
+            api_base_url = ("http://127.0.0.1:{0}/v1" -f $Port)
+            error = "Missing script: $startServerScript"
+        }
+    }
+
+    $apiBaseUrl = "http://127.0.0.1:$Port/v1"
+    $existing = Get-ApiModels -ApiBaseUrl $apiBaseUrl
+    if ($existing -and (Test-ApiAlias -ModelsResponse $existing -Alias $Alias)) {
+        return [PSCustomObject]@{
+            started = $false
+            ready = $true
+            reused = $true
+            port = $Port
+            alias = $Alias
+            api_base_url = $apiBaseUrl
+            pid = $null
+            stdout_log = ""
+            stderr_log = ""
+            error = ""
+        }
+    }
+
+    if ([string]::IsNullOrWhiteSpace($ModelPath)) {
+        return [PSCustomObject]@{
+            started = $false
+            ready = $false
+            reused = $false
+            port = $Port
+            alias = $Alias
+            api_base_url = $apiBaseUrl
+            error = "No launchable GGUF model path found for activation."
+        }
+    }
+
+    $logsRoot = Join-Path $projectRoot "runtime\logs"
+    if (-not (Test-Path -LiteralPath $logsRoot -PathType Container)) {
+        New-Item -ItemType Directory -Path $logsRoot -Force | Out-Null
+    }
+    $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+    $stdoutLog = Join-Path $logsRoot ("project-activate-llama-{0}-{1}.out.log" -f $Port, $stamp)
+    $stderrLog = Join-Path $logsRoot ("project-activate-llama-{0}-{1}.err.log" -f $Port, $stamp)
+
+    $argText = @(
+        "-NoLogo",
+        "-NoProfile",
+        "-ExecutionPolicy", "Bypass",
+        "-File", "`"$startServerScript`"",
+        "-Model", "`"$ModelPath`"",
+        "-Port", "$Port",
+        "-Alias", "`"$Alias`"",
+        "-PerformanceProfile", "$PerformanceProfile"
+    ) -join " "
+
+    $proc = Start-Process -FilePath "powershell.exe" `
+        -ArgumentList $argText `
+        -WorkingDirectory $projectRoot `
+        -RedirectStandardOutput $stdoutLog `
+        -RedirectStandardError $stderrLog `
+        -PassThru
+
+    $ready = $false
+    $deadline = (Get-Date).AddSeconds($StartupTimeoutSec)
+    while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 700
+        $models = Get-ApiModels -ApiBaseUrl $apiBaseUrl
+        if ($models -and (Test-ApiAlias -ModelsResponse $models -Alias $Alias)) {
+            $ready = $true
+            break
+        }
+
+        if ($proc.HasExited) {
+            break
+        }
+    }
+
+    if (-not $ready -and -not $proc.HasExited) {
+        try {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+        } catch {
+            # No-op.
+        }
+    }
+
+    return [PSCustomObject]@{
+        started = $true
+        ready = $ready
+        reused = $false
+        port = $Port
+        alias = $Alias
+        api_base_url = $apiBaseUrl
+        pid = $proc.Id
+        stdout_log = $stdoutLog
+        stderr_log = $stderrLog
+        error = if ($ready) { "" } else { "Failed to make local server ready in time." }
+    }
+}
+
+function Stop-ProjectLocalServers {
+    $stopped = @()
+
+    $procs = @()
+    try {
+        $procs = @(Get-Process -Name "llama-server" -ErrorAction SilentlyContinue)
+    } catch {
+        $procs = @()
+    }
+
+    foreach ($p in $procs) {
+        try {
+            Stop-Process -Id $p.Id -Force -ErrorAction Stop
+            $stopped += [PSCustomObject]@{
+                pid = [int]$p.Id
+                name = [string]$p.ProcessName
+            }
+        } catch {
+            # Best-effort stop.
+        }
+    }
+
+    return [PSCustomObject]@{
+        stopped_count = $stopped.Count
+        stopped = @($stopped)
+    }
+}
+
+function Invoke-ProjectActivation {
+    param(
+        [psobject]$Incoming
+    )
+
+    $payload = [PSCustomObject]@{
+        active_profile = if ($Incoming -and $Incoming.active_profile) { [string]$Incoming.active_profile } else { "interaction" }
+        mission_active = $true
+        activated_at = (Get-Date).ToString("s")
+        models = if ($Incoming -and $Incoming.models) { @($Incoming.models) } else { @() }
+        local_server_port = if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "local_server_port")) { [int]$Incoming.local_server_port } else { $null }
+        local_server_alias = if ($Incoming -and $Incoming.local_server_alias) { [string]$Incoming.local_server_alias } else { "" }
+        performance_profile = if ($Incoming -and $Incoming.performance_profile) { [string]$Incoming.performance_profile } else { "" }
+        auto_start_local_server = if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "auto_start_local_server")) { [bool]$Incoming.auto_start_local_server } else { $true }
+    }
+
+    $saved = Save-ControlCenterSettings -Incoming $payload
+
+    $setLlamaEnvScript = Join-Path $projectRoot "scripts\set-llama-env.ps1"
+    if (Test-Path -LiteralPath $setLlamaEnvScript -PathType Leaf) {
+        try { & $setLlamaEnvScript | Out-Null } catch { }
+    }
+
+    $setAgentEnvScript = Join-Path $projectRoot "scripts\set-agent-env.ps1"
+    if (Test-Path -LiteralPath $setAgentEnvScript -PathType Leaf) {
+        try { & $setAgentEnvScript -Quiet | Out-Null } catch { }
+    }
+
+    $startResult = [PSCustomObject]@{
+        started = $false
+        ready = $false
+        reused = $false
+        port = [int]$saved.local_server_port
+        alias = [string]$saved.local_server_alias
+        api_base_url = ("http://127.0.0.1:{0}/v1" -f [int]$saved.local_server_port)
+        pid = $null
+        stdout_log = ""
+        stderr_log = ""
+        error = ""
+    }
+
+    if ([bool]$saved.auto_start_local_server) {
+        $modelPath = Resolve-ActivationModelPath -Settings $saved
+        $startResult = Start-ProjectLocalServer `
+            -ModelPath $modelPath `
+            -Port ([int]$saved.local_server_port) `
+            -Alias ([string]$saved.local_server_alias) `
+            -PerformanceProfile ([string]$saved.performance_profile) `
+            -StartupTimeoutSec 90
+    }
+
+    $latest = Get-ControlCenterSettings
+    $runtime = Get-ProjectEnvironmentStatus -ControlSettings $latest
+    return [PSCustomObject]@{
+        ok = $true
+        settings = $latest
+        runtime = $runtime
+        server = $startResult
+        mission_url = "/mission.html?profile=$($latest.active_profile)"
+    }
+}
+
+function Invoke-ProjectDeactivation {
+    param(
+        [psobject]$Incoming
+    )
+
+    $payload = [PSCustomObject]@{
+        mission_active = $false
+        active_profile = if ($Incoming -and $Incoming.active_profile) { [string]$Incoming.active_profile } else { $null }
+        models = if ($Incoming -and $Incoming.models) { @($Incoming.models) } else { @() }
+    }
+    $saved = Save-ControlCenterSettings -Incoming $payload
+    $stopped = Stop-ProjectLocalServers
+    $latest = Get-ControlCenterSettings
+    $runtime = Get-ProjectEnvironmentStatus -ControlSettings $latest
+
+    return [PSCustomObject]@{
+        ok = $true
+        settings = $latest
+        runtime = $runtime
+        stopped = $stopped
+    }
 }
 
 function Invoke-TerminalCommand {
@@ -1055,6 +1681,7 @@ function Invoke-TerminalCommand {
 
 function Get-StatusPayload {
     $control = Get-ControlCenterSettings
+    $environment = Get-ProjectEnvironmentStatus -ControlSettings $control
     return [PSCustomObject]@{
         generated_at = (Get-Date).ToString("s")
         uptime_sec = [int]((Get-Date) - $script:DashboardStartedAt).TotalSeconds
@@ -1068,6 +1695,7 @@ function Get-StatusPayload {
         models = Get-ModelSnapshot
         trading = Get-TradingSnapshot
         control = $control
+        environment = $environment
         security = Get-TerminalSecuritySummary
         system = Get-SystemTelemetry
         api_metrics = Get-ApiMetricsSnapshot
@@ -1206,17 +1834,37 @@ try {
                 }
 
                 $incoming = Read-RequestJson -Request $request
-                $payload = [PSCustomObject]@{
-                    active_profile = if ($incoming -and $incoming.active_profile) { [string]$incoming.active_profile } else { "interaction" }
-                    mission_active = $true
-                    activated_at = (Get-Date).ToString("s")
-                    models = if ($incoming -and $incoming.models) { @($incoming.models) } else { @() }
+                $activation = Invoke-ProjectActivation -Incoming $incoming
+                Write-ResponseJson -Response $response -Object $activation
+                Complete-ApiMetric -Endpoint "api/activate" -Stopwatch $requestSw -StatusCode 200
+                continue
+            }
+
+            if ($path -ieq "api/project/activate") {
+                if ($request.HttpMethod -ine "POST") {
+                    Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $false; error = "Method Not Allowed" }) -StatusCode 405
+                    Complete-ApiMetric -Endpoint "api/project/activate" -Stopwatch $requestSw -StatusCode 405
+                    continue
                 }
 
-                $saved = Save-ControlCenterSettings -Incoming $payload
-                $missionUrl = "/mission.html?profile=$($saved.active_profile)"
-                Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $true; active_profile = $saved.active_profile; mission_url = $missionUrl; settings = $saved })
-                Complete-ApiMetric -Endpoint "api/activate" -Stopwatch $requestSw -StatusCode 200
+                $incoming = Read-RequestJson -Request $request
+                $activation = Invoke-ProjectActivation -Incoming $incoming
+                Write-ResponseJson -Response $response -Object $activation
+                Complete-ApiMetric -Endpoint "api/project/activate" -Stopwatch $requestSw -StatusCode 200
+                continue
+            }
+
+            if ($path -ieq "api/project/deactivate") {
+                if ($request.HttpMethod -ine "POST") {
+                    Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $false; error = "Method Not Allowed" }) -StatusCode 405
+                    Complete-ApiMetric -Endpoint "api/project/deactivate" -Stopwatch $requestSw -StatusCode 405
+                    continue
+                }
+
+                $incoming = Read-RequestJson -Request $request
+                $deactivation = Invoke-ProjectDeactivation -Incoming $incoming
+                Write-ResponseJson -Response $response -Object $deactivation
+                Complete-ApiMetric -Endpoint "api/project/deactivate" -Stopwatch $requestSw -StatusCode 200
                 continue
             }
 

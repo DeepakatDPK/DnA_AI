@@ -5,6 +5,7 @@ param(
     [string]$Mode = "simulate",
     [string]$ApiBaseUrl = "http://127.0.0.1:8080/v1",
     [string]$ModelAlias = "local-llm",
+    [switch]$UseSingleModelAlias,
     [string]$JobId = "",
     [switch]$Resume,
     [switch]$EnableRepair,
@@ -72,6 +73,11 @@ $roleModelMap = [ordered]@{
     executor = Get-RoleModelAlias -Policy $meshPolicy -RoleId "executor" -DefaultAlias $ModelAlias
     reviewer = Get-RoleModelAlias -Policy $meshPolicy -RoleId "reviewer" -DefaultAlias $ModelAlias
 }
+if ($UseSingleModelAlias) {
+    $roleModelMap.planner = $ModelAlias
+    $roleModelMap.executor = $ModelAlias
+    $roleModelMap.reviewer = $ModelAlias
+}
 
 if ([string]::IsNullOrWhiteSpace($JobId)) {
     $JobId = "job-" + (Get-Date -Format "yyyyMMdd-HHmmss")
@@ -93,6 +99,7 @@ if (-not $jobExists) {
         mode = $Mode
         api_base_url = $ApiBaseUrl
         model_alias = $ModelAlias
+        use_single_model_alias = [bool]$UseSingleModelAlias
         persona = $activePersona.persona
         role_models = [PSCustomObject]$roleModelMap
         created_at = (Get-Date).ToString("s")
@@ -623,6 +630,7 @@ $summary = [PSCustomObject]@{
     task = $Task
     task_signature = $taskSignature
     mode = $Mode
+    use_single_model_alias = [bool]$UseSingleModelAlias
     resumed = [bool]$Resume
     persona = $activePersona.persona
     persona_source = $activePersona.source

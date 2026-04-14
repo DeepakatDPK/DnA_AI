@@ -57,6 +57,7 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\run-browser-agent.ps1`
 - `scripts\start-visual-dashboard.ps1`
 - `scripts\launch-control-center.ps1`
+- `scripts\activate-project-and-launch-dashboard.ps1`
 - `scripts\run-dashboard-smoke.ps1`
 - `scripts\run-quality-audit.ps1`
 - `scripts\install-git-quality-hook.ps1`
@@ -97,9 +98,11 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\run-forecast-signal.ps1`
 - `scripts\set-forecast-provider.ps1`
 - `scripts\run-platform-benchmarks.ps1`
+- `scripts\run-local-benchmark-oneclick.ps1`
 - `scripts\evaluate-candidate-profile.ps1`
 - `Open-llama.cpp-Terminal.cmd`
 - `Open llama.cpp Terminal.lnk` (double-click launcher)
+- `Run-Local-Benchmark-OneClick.cmd` (double-click benchmark + readiness)
 
 ## Startup (Fast Path)
 
@@ -132,6 +135,30 @@ The launcher now shows numbered model options (`[1]`, `[2]`, `[3]`).
 
 - Enter a number to launch that model immediately.
 - Sharded/incomplete models are marked `Downloading` and blocked until complete.
+
+## One-Click Project Activate + Dashboard
+
+Double-click:
+
+- `D:\DnA AI\Open-llama.cpp-Terminal.cmd`
+
+This now does all of these in one click:
+
+- activates llama environment (`set-llama-env.ps1`)
+- activates agent tool environment (`set-agent-env.ps1`)
+- launches control center dashboard (`settings`, `mission`, `terminal` tabs)
+
+## One-Click Benchmark + Readiness
+
+Double-click:
+
+- `D:\DnA AI\Run-Local-Benchmark-OneClick.cmd`
+
+This one-click flow will:
+
+- start local `llama-server` if not already running
+- run benchmark in `local-server` mode with single model alias routing
+- run live-trading readiness evaluation and save latest report
 
 ## Multi-Agent Phase 1
 
@@ -238,9 +265,11 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-visual-dashboa
 
 Control-center pages:
 
-- `http://127.0.0.1:8090/settings.html` (settings and model activation)
+- `http://127.0.0.1:8090/settings.html` (Welcome Home: project status + full activate/deactivate + model routing)
 - `http://127.0.0.1:8090/mission.html` (live mission and interconnection view)
 - `http://127.0.0.1:8090/terminal.html` (interactive command terminal)
+- `http://127.0.0.1:8090/api/project/activate` (POST activate full project runtime)
+- `http://127.0.0.1:8090/api/project/deactivate` (POST deactivate full project runtime)
 
 One-click launcher (recommended):
 
@@ -262,6 +291,7 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\launch-control-cente
 Or double-click:
 
 - `D:\DnA AI\Open llama.cpp Terminal.lnk`
+- `D:\DnA AI\Open-llama.cpp-Terminal.cmd` (project activation + dashboard launch)
 - Terminal command policy: `D:\DnA AI\governance\control-center-terminal-policy.json`
 
 View tool call logs:
@@ -515,6 +545,18 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-platform-benchma
   -OutputFile "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-candidate-profile.ps1" `
   -BenchmarkReport "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
+```
+
+Build benchmark evidence against a running local `llama-server` endpoint (single local model alias for all roles):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-platform-benchmarks.ps1" `
+  -SampleTasks 5 `
+  -ExecutionMode local-server `
+  -ApiBaseUrl "http://127.0.0.1:8091/v1" `
+  -ModelAlias "local-llm" `
+  -UseSingleModelAlias `
+  -OutputFile "D:\DnA AI\runtime\benchmarks\benchmark-latest.json"
 ```
 
 Live-trading readiness evaluation (Gate D checklist):

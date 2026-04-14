@@ -13,11 +13,11 @@
   <header class="topbar">
     <div>
       <p class="eyebrow">DnA AI</p>
-      <h1>Control Center Settings</h1>
-      <p class="subtitle">Choose project mode, activate models, and set model purposes.</p>
+      <h1>Welcome Home</h1>
+      <p class="subtitle">Project heartbeat, activation controls, model routing, and quick terminal in one place.</p>
     </div>
     <nav class="nav-links">
-      <a class="nav-link is-active" href="/settings.html">Settings</a>
+      <a class="nav-link is-active" href="/settings.html">Home</a>
       <a class="nav-link" href="/mission.html">Live Mission</a>
       <a class="nav-link" href="/terminal.html">Terminal</a>
     </nav>
@@ -26,13 +26,27 @@
   <main class="page-grid">
     <section class="panel">
       <div class="panel-head">
+        <h2>DnA AI Project Status</h2>
+        <span class="mono" id="homeHeartbeat">--</span>
+      </div>
+      <div id="homeStatusGrid" class="kpi-grid"></div>
+      <div class="actions-row">
+        <button id="homeRefreshBtn" class="btn">Refresh Status</button>
+        <button id="activateProjectBtn" class="btn btn-primary">Activate Full Project</button>
+        <button id="deactivateProjectBtn" class="btn">Deactivate Full Project</button>
+        <button id="openMissionBtn" class="btn">Open Live Mission</button>
+        <span id="projectActionStatus" class="status-note">Ready</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
         <h2>Project Modes</h2>
         <span class="mono" id="activeModeLabel">--</span>
       </div>
       <div id="profileCards" class="profile-grid"></div>
       <div class="actions-row">
         <button id="saveBtn" class="btn btn-primary">Save Settings</button>
-        <button id="activateBtn" class="btn">Activate and Open Live Mission</button>
         <span id="saveStatus" class="status-note">Ready</span>
       </div>
     </section>
@@ -50,6 +64,7 @@
               <th>Use</th>
               <th>Purpose</th>
               <th>Status</th>
+              <th>Storage</th>
               <th>GGUF</th>
               <th>Size GB</th>
             </tr>

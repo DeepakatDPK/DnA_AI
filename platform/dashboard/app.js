@@ -43,7 +43,7 @@ function statusBadge(status) {
 
   if (normalized.includes("complete") || normalized.includes("pass") || normalized.includes("downloaded") || normalized === "success") {
     klass = "badge-ok";
-  } else if (normalized.includes("lock") || normalized.includes("fail") || normalized.includes("error") || normalized.includes("down")) {
+  } else if (normalized.includes("lock") || normalized.includes("fail") || normalized.includes("error") || normalized.includes("down") || normalized.includes("offline") || normalized.includes("inactive")) {
     klass = "badge-bad";
   }
 
