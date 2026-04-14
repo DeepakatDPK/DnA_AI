@@ -36,6 +36,9 @@ fi
 '@
 
 Set-Content -LiteralPath $hookPath -Value $hookScript -Encoding UTF8
+$hookScript = $hookScript -replace "`r`n", "`n"
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($hookPath, $hookScript, $utf8NoBom)
 
 try {
     & git update-index --chmod=+x .git/hooks/pre-push 2>$null | Out-Null
