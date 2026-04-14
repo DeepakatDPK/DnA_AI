@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-010`
-- Version: `1.8.0`
+- Version: `1.12.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -33,7 +33,8 @@ D:\DnA AI
 |   |-- DOC-040-Integrations-and-Any-Location-Access.md
 |   |-- DOC-050-Change-Management.md
 |   |-- DOC-060-Reference-Repository-Evaluation.md
-|   `-- DOC-070-Multi-Agent-Platform-Master-Plan.md
+|   |-- DOC-070-Multi-Agent-Platform-Master-Plan.md
+|   `-- DOC-080-Full-Potential-Upgrade-Plan.md
 |-- llama.cpp\
 |   `-- bin\
 |       |-- llama-cli.exe
@@ -44,9 +45,19 @@ D:\DnA AI
 |       `-- (other llama.cpp utility executables)
 |-- Models\
 |   |-- README.md
-|   |-- WideSeek-R1-4b.Q5_K_M\
+|   |-- Forecast\
+|   |   `-- hf-cache\
+|   |-- Moirai-2.0-R-small\
+|   |   `-- (model artifacts)
+|   |-- Phi-3.5-mini-instruct-Q5_K_M\
 |   |   `-- *.gguf
-|   |-- DeepSeek-R1-Q5_K_M\
+|   |-- Qwen2.5-VL-7B-Instruct-Q5_K_M\
+|   |   `-- *.gguf
+|   |-- Qwen3-Embedding-0.6B-GGUF\
+|   |   `-- *.gguf
+|   |-- TiRex\
+|   |   `-- (model artifacts)
+|   |-- WideSeek-R1-4b.Q5_K_M\
 |   |   `-- *.gguf
 |   `-- Qwen3-Coder-30B-A3B-Instruct-Q5_K_M\
 |       `-- *.gguf
@@ -86,6 +97,9 @@ D:\DnA AI
 |   |-- run-trading-validation-suite.ps1
 |   |-- update-trading-gate.ps1
 |   |-- get-trading-status.ps1
+|   |-- install-forecast-models.ps1
+|   |-- run-forecast-signal.ps1
+|   |-- set-forecast-provider.ps1
 |   |-- memory-api.ps1
 |   |-- measure-context-efficiency.ps1
 |   |-- set-agent-env.ps1
@@ -96,7 +110,9 @@ D:\DnA AI
 |-- agents\
 |   |-- orchestrator\
 |   |   |-- README.md
-|   |   `-- memory.psm1
+|   |   |-- memory.psm1
+|   |   |-- run-task.ps1
+|   |   `-- multi-model-neural-mesh-policy.json
 |   |-- skills\
 |   |   |-- skills-index.json
 |   |   |-- deep-interview-ralplan\
@@ -144,13 +160,18 @@ D:\DnA AI
 |-- trading\
 |   |-- README.md
 |   |-- config\
-|   |   `-- risk-policy.json
+|   |   |-- risk-policy.json
+|   |   `-- forecast-policy.json
 |   |-- mt5\
 |   |   `-- adapter.psm1
 |   |-- engine\
 |   |   `-- trading-core.psm1
 |   |-- strategies\
 |   |   `-- xauusd-signal.ps1
+|   |-- forecast\
+|   |   |-- README.md
+|   |   |-- forecast_adapter.py
+|   |   `-- requirements.txt
 |   |-- data\
 |   |   `-- .gitkeep
 |   |-- audit\
@@ -180,7 +201,7 @@ D:\DnA AI
 
 1. `documentation\` is mandatory and contains controlled docs only.
 2. `llama.cpp\bin\` must contain executable and DLL runtime set.
-3. `Models\` must contain model files (`.gguf`) arranged by model folder.
+3. `Models\` must contain runtime model artifacts arranged by model folder (`.gguf` for llama.cpp plus forecast-model files as needed).
 4. `Models\README.md` must maintain status/capability inventory.
 5. `scripts\` must contain operational scripts only.
 6. `agents\` contains orchestrator and role contracts.
@@ -197,7 +218,9 @@ D:\DnA AI
 17. `governance\autonomous-pr-policy.json` is the source of truth for autonomous PR controls.
 18. `trading\` contains MT5 adapter abstractions, signal/risk logic, and gate controls.
 19. Runtime trading market data and audit artifacts are not source-controlled (`trading\data\*.csv`, `trading\audit\*`).
-20. Root README must always link current document set.
+20. `trading\config\forecast-policy.json` governs forecast provider selection and signal-merge behavior.
+21. Root README must always link current document set.
+22. `agents\orchestrator\multi-model-neural-mesh-policy.json` defines role-model mapping, bridge adaptation controls, and bounded self-repair/evolution settings.
 
 ## 6. Naming Conventions
 
@@ -227,3 +250,7 @@ A project state is considered conformant when:
 | 1.6.0   | 2026-04-14 | Team   | Added Phase 5 connector registry, ingestion runtime, and Onyx/OpenHands-lite pattern assets |
 | 1.7.0   | 2026-04-14 | Team   | Added Phase 6 event automation, PR governance policy assets, and runtime event paths |
 | 1.8.0   | 2026-04-14 | Team   | Added Phase 7 trading track modules, scripts, and gate-control assets |
+| 1.9.0   | 2026-04-14 | Team   | Added Phase 7 forecast adapter layer (baseline, TiRex, Moirai hook) and forecast policy scripts |
+| 1.10.0  | 2026-04-14 | Team   | Added forecast model installation script and related asset paths |
+| 1.11.0  | 2026-04-14 | Team   | Added neural-mesh orchestrator policy file and updated model-folder inventory to current local setup |
+| 1.12.0  | 2026-04-14 | Team   | Added DOC-080 full-potential upgrade roadmap to controlled documentation structure |

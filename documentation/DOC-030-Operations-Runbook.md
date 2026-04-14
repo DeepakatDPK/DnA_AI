@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.11.0`
+- Version: `1.13.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -85,6 +85,9 @@ Phase 7 trading-track scripts:
 - `D:\DnA AI\scripts\run-trading-validation-suite.ps1`
 - `D:\DnA AI\scripts\update-trading-gate.ps1`
 - `D:\DnA AI\scripts\get-trading-status.ps1`
+- `D:\DnA AI\scripts\install-forecast-models.ps1`
+- `D:\DnA AI\scripts\run-forecast-signal.ps1`
+- `D:\DnA AI\scripts\set-forecast-provider.ps1`
 
 Launchers:
 
@@ -424,6 +427,8 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-backtest
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-validation-suite.ps1"
 ```
 
+Note: validation suite disables forecast integration by default for deterministic gate checks. Use `-DisableForecastForValidation:$false` to include forecast merging in the cycle test.
+
 ### 13.4 Execute single trading cycle
 
 ```powershell
@@ -439,6 +444,35 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-cycle.ps
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-trading-status.ps1" -LastTrades 10
 ```
 
+### 13.6 Enable forecast adapter and test providers
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\install-forecast-models.ps1" -IncludeMoirai
+```
+
+Optional first-time runtime install:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\install-forecast-models.ps1" -IncludeMoirai -InstallRuntime
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-forecast-provider.ps1" `
+  -Enabled $true `
+  -Provider tirex `
+  -FallbackProvider baseline `
+  -Mode forecast-priority `
+  -MinConfidence 0.45 `
+  -Window 96
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-forecast-signal.ps1" `
+  -Provider tirex `
+  -FallbackProvider baseline `
+  -AsJson
+```
+
 ## 14. Health and Troubleshooting
 
 1. Tool not detected:
@@ -449,6 +483,10 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-trading-status.p
    - Use smaller model or `-PerformanceProfile balanced` / `cpu-only`.
 4. Worktree creation issues:
    - Retry with `-UseNativeGit` in `new-agent-worktree.ps1`.
+5. Forecast provider unavailable:
+   - Run `run-forecast-signal.ps1 -Provider tirex -FallbackProvider tirex -AsJson` to view runtime error details.
+   - Run `install-forecast-models.ps1 -IncludeMoirai` to refresh local forecast model files in `Models\`.
+   - If `torch`/`tirex-ts` is missing, keep fallback set to `baseline`.
 
 ## 15. Runbook Controls
 
@@ -472,3 +510,5 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-trading-status.p
 | 1.9.0   | 2026-04-14 | Team   | Added Phase 5 connector ingestion operations and Onyx/OpenHands-lite execution workflows |
 | 1.10.0  | 2026-04-14 | Team   | Added Phase 6 event-trigger operations and autonomous PR governance workflow |
 | 1.11.0  | 2026-04-14 | Team   | Added Phase 7 trading-track runbook for MT5 adapter flow, backtests, and gate lifecycle |
+| 1.12.0  | 2026-04-14 | Team   | Added Phase 7 forecast adapter operations and provider policy controls |
+| 1.13.0  | 2026-04-14 | Team   | Added forecast-model installation operation and local model refresh recovery step |

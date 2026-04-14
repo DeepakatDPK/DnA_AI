@@ -1,9 +1,6 @@
-# Large model artifacts
-Models/**/*.gguf
-Models/**/*.safetensors
-Models/**/*.bin
-Models/**/*.pt
-Models/**/*.pth
+# Model artifacts (track only top-level model registry)
+Models/*
+!Models/README.md
 
 # Runtime binaries copied locally
 llama.cpp/bin/
@@ -12,6 +9,8 @@ llama.cpp/bin/
 *.log
 *.tmp
 *.temp
+__pycache__/
+*.pyc
 
 # Runtime outputs
 runtime/jobs/*

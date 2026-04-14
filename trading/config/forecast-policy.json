@@ -1,0 +1,23 @@
+﻿{
+    "enabled":  true,
+    "provider":  "tirex",
+    "fallback_provider":  "baseline",
+    "mode":  "forecast-priority",
+    "min_confidence":  0.45,
+    "override_confidence_gap":  0.15,
+    "window":  96,
+    "prediction_length":  1,
+    "providers":  {
+                      "baseline":  {
+                                       "notes":  "Internal slope+volatility baseline."
+                                   },
+                      "tirex":  {
+                                    "model_id":  "NX-AI/TiRex",
+                                    "notes":  "Requires Python package tirex-ts and torch."
+                                },
+                      "moirai":  {
+                                     "model_id":  "Salesforce/moirai-2.0-R-small",
+                                     "notes":  "Requires uni2ts runtime setup."
+                                 }
+                  }
+}

@@ -43,6 +43,7 @@ if (Test-Path -LiteralPath $auditPath -PathType Leaf) {
                 timestamp = $obj.timestamp
                 mode = $obj.mode
                 signal = $obj.signal.action
+                signal_source = if ($obj.signal -and $obj.signal.source) { $obj.signal.source } else { "" }
                 outcome = $obj.outcome
                 order_id = if ($obj.order) { $obj.order.order_id } else { "" }
             }

@@ -5,8 +5,8 @@
                       "name":  "Historical backtest",
                       "status":  "passed",
                       "notes":  "Backtest criteria met.",
-                      "evidence":  "D:\\DnA AI\\trading\\audit\\backtests\\backtest-20260414-015144.json",
-                      "updated_at":  "2026-04-14T01:51:44"
+                      "evidence":  "D:\\DnA AI\\trading\\audit\\backtests\\backtest-20260414-055855.json",
+                      "updated_at":  "2026-04-14T05:58:55"
                   },
                   {
                       "id":  "Gate B",
@@ -14,7 +14,7 @@
                       "status":  "passed",
                       "notes":  "Forward paper trading cycles reached policy minimum.",
                       "evidence":  "D:\\DnA AI\\trading\\audit\\trade-execution.jsonl",
-                      "updated_at":  "2026-04-14T01:51:45"
+                      "updated_at":  "2026-04-14T05:58:55"
                   },
                   {
                       "id":  "Gate C",
@@ -22,7 +22,7 @@
                       "status":  "passed",
                       "notes":  "Demo mode cycles reached policy minimum.",
                       "evidence":  "D:\\DnA AI\\trading\\audit\\trade-execution.jsonl",
-                      "updated_at":  "2026-04-14T01:51:45"
+                      "updated_at":  "2026-04-14T05:58:55"
                   },
                   {
                       "id":  "Gate D",

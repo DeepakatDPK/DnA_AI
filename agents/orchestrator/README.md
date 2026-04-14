@@ -18,6 +18,12 @@ Phase 3 additions:
 2. Browser observations added to role prompts
 3. Per-call tool audit logs in `runtime\logs\tool-calls.jsonl`
 
+Phase 8 design additions:
+
+1. Multi-model role routing policy in `agents\orchestrator\multi-model-neural-mesh-policy.json`
+2. Neural bridge mesh controls for dynamic role-to-role routing links
+3. Bounded self-repair and self-evolution controls with deterministic veto priority
+
 Run from project root:
 
 ```powershell

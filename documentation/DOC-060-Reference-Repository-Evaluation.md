@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-060`
-- Version: `1.0.0`
+- Version: `1.1.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -13,7 +13,7 @@ Define which repositories in `D:\Referance\Git-Reff-main\Git-Reff-main\repos` sh
 
 ## 3. Scope
 
-Evaluation covers all 30 repositories currently present under:
+Evaluation covers the original 30 repositories plus supplemental repositories currently present under:
 
 - `D:\Referance\Git-Reff-main\Git-Reff-main\repos`
 
@@ -129,8 +129,35 @@ Evidence artifacts generated in `D:\DnA AI`:
 2. Multi-agent orchestration increases operational complexity; introduce in phases.
 3. Large platforms (`Onyx`, `OpenHands`) should be piloted only with clear objective metrics.
 
-## 9. Revision History
+## 9. Supplemental Evaluation (Post-Baseline Additions)
+
+Additional repositories detected after the baseline 30-repo evaluation:
+
+1. `deer-flow-main`
+2. `hermes-agent-main`
+3. `MiroFish-main`
+4. `TradingAgents-main`
+5. `the-book-of-secret-knowledge-master`
+
+### 9.1 Supplemental Decisions
+
+| Repo | Fit to DnA AI Goals | Recommendation |
+|------|----------------------|----------------|
+| `deer-flow-main` | Strong fit for super-agent harness patterns: subagents, memory middleware, skills registry, and sandbox orchestration | Pilot targeted patterns for P8 (do not adopt full stack yet) |
+| `hermes-agent-main` | Strong fit for self-improving loop, skill evolution, memory/search, scheduling, and delegation patterns | Pilot in WSL2 for architecture extraction; avoid direct Windows-native dependency |
+| `TradingAgents-main` | High fit for XAUUSD expansion: news analyst, risk debate teams, memory objects, and graph orchestration | Promote to active reference for trading/news-scaler evolution (selective module adoption) |
+| `MiroFish-main` | Interesting swarm simulation concepts for scenario forecasting; overlaps existing `25_666ghj__MiroFish` snapshot | Reference only; keep one canonical copy to reduce maintenance noise |
+| `the-book-of-secret-knowledge-master` | Broad curated knowledge list; low direct implementation value for current architecture | Learning/reference only |
+
+### 9.2 Duplicate and Canonicalization Notes
+
+1. `MiroFish-main` and `25_666ghj__MiroFish` appear functionally duplicate in current local snapshot.
+2. `TradingAgents-main` appears to be a newer/richer snapshot than `29_TauricResearch__TradingAgents` and should be treated as canonical for future reference work.
+3. Keep one canonical folder per upstream project in future refresh cycles.
+
+## 10. Revision History
 
 | Version | Date       | Author | Change Summary |
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-14 | Team   | Initial full evaluation of 30 reference repositories with adoption plan |
+| 1.1.0   | 2026-04-14 | Team   | Added supplemental evaluation for newly added repositories and canonical duplicate guidance |

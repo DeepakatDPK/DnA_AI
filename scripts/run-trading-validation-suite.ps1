@@ -1,5 +1,6 @@
 ﻿param(
-    [string]$DataFile = ""
+    [string]$DataFile = "",
+    [switch]$DisableForecastForValidation = $true
 )
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -18,13 +19,18 @@ if (-not (Test-Path -LiteralPath $DataFile -PathType Leaf)) {
 
 & $backtestScript -DataFile $DataFile -UpdateGate
 
-& $cycleScript -DataFile $DataFile -Mode sim -ResetState -UpdateGate
-& $cycleScript -DataFile $DataFile -Mode sim -UpdateGate
-& $cycleScript -DataFile $DataFile -Mode sim -UpdateGate
+$cycleSplat = @{}
+if ($DisableForecastForValidation) {
+    $cycleSplat.DisableForecast = $true
+}
 
-& $cycleScript -DataFile $DataFile -Mode demo -UpdateGate
-& $cycleScript -DataFile $DataFile -Mode demo -UpdateGate
-& $cycleScript -DataFile $DataFile -Mode demo -UpdateGate
+& $cycleScript -DataFile $DataFile -Mode sim -ResetState -UpdateGate @cycleSplat
+& $cycleScript -DataFile $DataFile -Mode sim -UpdateGate @cycleSplat
+& $cycleScript -DataFile $DataFile -Mode sim -UpdateGate @cycleSplat
+
+& $cycleScript -DataFile $DataFile -Mode demo -UpdateGate @cycleSplat
+& $cycleScript -DataFile $DataFile -Mode demo -UpdateGate @cycleSplat
+& $cycleScript -DataFile $DataFile -Mode demo -UpdateGate @cycleSplat
 
 & $statusScript -LastTrades 10
 

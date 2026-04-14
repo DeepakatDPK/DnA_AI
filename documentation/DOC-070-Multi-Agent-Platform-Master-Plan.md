@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-070`
-- Version: `1.7.0`
+- Version: `1.11.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -132,22 +132,47 @@ Out of scope for v1:
 9. `Execution Agent` (trading track)
 10. `Audit/Compliance Agent` (trading track)
 
+### 7.3 Approved Multi-Model Role Setup (Current Target)
+
+1. `Strategic Planner` -> `Qwen3-Coder-30B-A3B-Instruct-Q5_K_M`
+2. `Code Executor` -> `Qwen3-Coder-30B-A3B-Instruct-Q5_K_M`
+3. `Fast Helper / Triage` -> `Phi-3.5-mini-instruct-Q5_K_M`
+4. `Review + Veto` -> `WideSeek-R1-4b.Q5_K_M` with deterministic policy gates as final authority
+5. `Visual Analyst` -> `Qwen2.5-VL-7B-Instruct-Q5_K_M` (on-demand only)
+6. `Memory Embedder` -> `Qwen3-Embedding-0.6B-GGUF`
+7. `Forecast Primary` -> `TiRex`
+8. `Forecast Fallback` -> `baseline`
+9. `Forecast Experimental` -> `Moirai-2.0-R-small` (research mode)
+
+### 7.4 Neural-Bridge Mesh Interconnect (Self-Extending)
+
+The multi-model system connects roles through a weighted bridge mesh, not fixed one-way chains.
+
+1. Each role emits structured messages: `intent`, `confidence`, `risk_flags`, `context_hash`, `artifact_refs`.
+2. A bridge is a reusable routing edge from one role to another keyed by task pattern and evidence type.
+3. Bridge weights increase when downstream outcomes pass quality and safety checks.
+4. Bridge weights decay over time when unused or when they produce regressions.
+5. New bridges are created automatically when a novel task pattern appears and no existing bridge meets confidence threshold.
+6. Bridge promotion to persistent memory requires minimum success-rate and minimum sample-count.
+7. Veto path is always hard-wired to governance gates; no adaptive bridge can bypass deterministic veto rules.
+
 ## 8. Planned Folder and Module Layout
 
 Planned additions under `D:\DnA AI`:
 
 1. `agents\orchestrator\`
-2. `agents\roles\`
-3. `agents\skills\`
-4. `memory\short_term\`
-5. `memory\long_term\`
-6. `tools\registry\`
-7. `tools\browser\`
-8. `runtime\jobs\`
-9. `runtime\logs\`
-10. `trading\mt5\`
-11. `trading\risk\`
-12. `trading\backtests\`
+2. `agents\orchestrator\multi-model-neural-mesh-policy.json`
+3. `agents\roles\`
+4. `agents\skills\`
+5. `memory\short_term\`
+6. `memory\long_term\`
+7. `tools\registry\`
+8. `tools\browser\`
+9. `runtime\jobs\`
+10. `runtime\logs\`
+11. `trading\mt5\`
+12. `trading\risk\`
+13. `trading\backtests\`
 
 ## 9. Token-Efficiency Strategy
 
@@ -195,6 +220,26 @@ Promotion policy:
 1. Must improve quality score.
 2. Must not degrade safety checks.
 3. Must meet token budget threshold.
+
+### 12.1 Self-Repair Control Loop
+
+1. Every failed or low-quality task enters a bounded repair loop.
+2. Repair loop sequence: `diagnose -> patch -> validate -> review -> decide`.
+3. Maximum repair cycles per task are capped.
+4. Auto-rollback is required when validation fails after patch.
+5. Repeated failure patterns are converted into procedural memory and future pre-check gates.
+6. Veto role can block repeated risky retries even when planner confidence is high.
+
+### 12.2 Default Settings Baseline
+
+1. Self-evolution: `enabled`.
+2. Self-repair: `enabled`.
+3. Max repair cycles: `3`.
+4. Candidate promotion window: `20` tasks.
+5. Minimum bridge promotion success rate: `0.67`.
+6. Bridge decay half-life: `24` hours.
+7. Safety violation budget for promotion: `0`.
+8. Veto source of truth: deterministic policy gates, then reviewer signal.
 
 ## 13. MT5 XAUUSD Autonomous Trading Track
 
@@ -320,10 +365,23 @@ Deliverable:
 1. Build MT5 adapter and market data ingestion.
 2. Implement signal/risk/execution/audit split.
 3. Complete backtest and demo validation gates.
+4. Add local forecast-model lifecycle controls (`install-forecast-models.ps1`) for TiRex/Moirai assets under `Models\`.
 
 Deliverable:
 
 1. Demo-grade autonomous XAUUSD trader with full audit and controls.
+
+### P8: Neural Multi-Model Mesh and Self-Repair Rollout (Next)
+
+1. Activate per-role model routing from policy file.
+2. Implement dynamic bridge registry with score/decay/promotion lifecycle.
+3. Add bounded self-repair pipeline with rollback and regression guard.
+4. Add persona controller (`Conservative`, `Balanced`, `Aggressive`) with policy-safe risk envelopes.
+5. Add news-scalper bridge as optional signal source gated by veto policy.
+
+Deliverable:
+
+1. Adaptive multi-model system that self-optimizes routing and repairs while preserving hard safety boundaries.
 
 ## 15. KPI Framework
 
@@ -333,6 +391,8 @@ Deliverable:
 4. Token-per-completed-task.
 5. Safety rule violation count.
 6. Trading Sharpe, drawdown, and hit-rate metrics (trading track only).
+7. Bridge reuse rate and bridge promotion precision.
+8. Auto-repair success rate without manual intervention.
 
 ## 16. Risk Register
 
@@ -356,6 +416,7 @@ When this plan advances, mandatory updates:
 2. Integrations/connectors -> `DOC-040`
 3. Governance/process changes -> `DOC-001`, `DOC-050`
 4. Architecture/roadmap updates -> this `DOC-070`
+5. Full-potential execution details -> `DOC-080`
 
 ## 19. Phase Status Snapshot
 
@@ -368,7 +429,8 @@ When this plan advances, mandatory updates:
 | P4 | Complete | 2026-04-14 | Operator dashboard, mode switching, queue execution, and resume flows delivered |
 | P5 | Complete | 2026-04-14 | Connector ingestion pipeline plus Onyx/OpenHands-lite patterns delivered with controlled local-first scope |
 | P6 | Complete | 2026-04-14 | Event-trigger queue for Slack/Linear/GitHub-ready flows plus autonomous PR governance controls delivered |
-| P7 | Complete | 2026-04-14 | MT5 adapter abstraction, signal/risk/execution/audit split, and Gate A-C validation workflow delivered |
+| P7 | Complete | 2026-04-14 | MT5 adapter abstraction, signal/risk/execution/audit split, Gate A-C validation workflow, and forecast adapter hooks delivered |
+| P8 | Planned | 2026-04-14 | Neural multi-model mesh, bridge lifecycle, persona controller, and bounded self-repair rollout |
 
 ## 20. Revision History
 
@@ -382,3 +444,7 @@ When this plan advances, mandatory updates:
 | 1.5.0   | 2026-04-14 | Team   | Marked Phase 5 complete with connector-ready ingestion and lightweight Onyx/OpenHands pattern integration |
 | 1.6.0   | 2026-04-14 | Team   | Marked Phase 6 complete with event triggers and repo-level autonomous PR governance workflows |
 | 1.7.0   | 2026-04-14 | Team   | Marked Phase 7 complete with autonomous XAUUSD trading track controls and gate-based validation flow |
+| 1.8.0   | 2026-04-14 | Team   | Added forecast adapter extension for Phase 7 with TiRex/Moirai provider hooks and fallback strategy routing |
+| 1.9.0   | 2026-04-14 | Team   | Added local forecast-model lifecycle controls and `Models\`-anchored forecast asset management |
+| 1.10.0  | 2026-04-14 | Team   | Added approved multi-model role setup, neural-bridge mesh design, self-repair controls, and next-phase P8 rollout plan |
+| 1.11.0  | 2026-04-14 | Team   | Added controlled cross-reference to DOC-080 for detailed full-potential execution planning |

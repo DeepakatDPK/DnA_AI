@@ -20,6 +20,7 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - Change and documentation policy: `documentation\DOC-050-Change-Management.md`
 - Reference repo evaluation and adoption plan: `documentation\DOC-060-Reference-Repository-Evaluation.md`
 - Multi-agent master implementation plan: `documentation\DOC-070-Multi-Agent-Platform-Master-Plan.md`
+- Full-potential upgrade roadmap: `documentation\DOC-080-Full-Potential-Upgrade-Plan.md`
 
 ## Current Runtime Paths
 
@@ -73,6 +74,9 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\run-trading-validation-suite.ps1`
 - `scripts\update-trading-gate.ps1`
 - `scripts\get-trading-status.ps1`
+- `scripts\install-forecast-models.ps1`
+- `scripts\run-forecast-signal.ps1`
+- `scripts\set-forecast-provider.ps1`
 - `Open-llama.cpp-Terminal.cmd`
 - `Open llama.cpp Terminal.lnk` (double-click launcher)
 
@@ -132,6 +136,11 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\new-agent-worktree.p
   -TaskName "implement-feature-x" `
   -AgentName "executor"
 ```
+
+Neural multi-model policy file:
+
+- `D:\DnA AI\agents\orchestrator\multi-model-neural-mesh-policy.json`
+- Defines planner/coder/helper/reviewer-veto model mapping and self-evolution/self-repair limits.
 
 ## Memory and Skills (Phase 2)
 
@@ -315,6 +324,8 @@ Run full validation suite (advances Gates A-C):
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-validation-suite.ps1"
 ```
 
+Validation suite uses deterministic trading signal mode by default (`-DisableForecastForValidation`).
+
 Run one cycle and inspect status:
 
 ```powershell
@@ -323,4 +334,37 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-cycle.ps
   -DataFile "D:\DnA AI\trading\data\XAUUSD_market.csv" `
   -UpdateGate
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-trading-status.ps1" -LastTrades 10
+```
+
+Enable forecasting provider (TiRex with baseline fallback):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-forecast-provider.ps1" `
+  -Enabled $true `
+  -Provider tirex `
+  -FallbackProvider baseline `
+  -Mode forecast-priority `
+  -MinConfidence 0.45 `
+  -Window 96
+```
+
+Install or refresh forecast model assets under `Models\`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\install-forecast-models.ps1" -IncludeMoirai
+```
+
+First-time setup can include runtime dependencies:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\install-forecast-models.ps1" -IncludeMoirai -InstallRuntime
+```
+
+Check forecast output:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-forecast-signal.ps1" `
+  -Provider tirex `
+  -FallbackProvider baseline `
+  -AsJson
 ```

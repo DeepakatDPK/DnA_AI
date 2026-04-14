@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "profile_name": "default-balanced",
+  "updated_at": "2026-04-14T00:00:00",
+  "model_roles": {
+    "strategic_planner": "Qwen3-Coder-30B-A3B-Instruct-Q5_K_M",
+    "code_executor": "Qwen3-Coder-30B-A3B-Instruct-Q5_K_M",
+    "fast_helper": "Phi-3.5-mini-instruct-Q5_K_M",
+    "reviewer_veto": "WideSeek-R1-4b.Q5_K_M",
+    "visual_analyst": "Qwen2.5-VL-7B-Instruct-Q5_K_M",
+    "memory_embedder": "Qwen3-Embedding-0.6B-GGUF",
+    "forecast_primary": "TiRex",
+    "forecast_fallback": "baseline",
+    "forecast_experimental": "Moirai-2.0-R-small"
+  },
+  "neural_bridge_mesh": {
+    "enabled": true,
+    "max_active_bridges": 24,
+    "bridge_creation_min_novelty": 0.55,
+    "bridge_promotion_min_success_rate": 0.67,
+    "bridge_promotion_min_samples": 5,
+    "bridge_decay_half_life_hours": 24,
+    "bridge_disable_on_consecutive_failures": 3
+  },
+  "self_repair": {
+    "enabled": true,
+    "max_repair_cycles_per_task": 3,
+    "require_validation_before_merge": true,
+    "auto_rollback_on_failed_validation": true,
+    "escalate_after_repeated_failures": 2
+  },
+  "self_evolution": {
+    "enabled": true,
+    "evaluation_window_tasks": 20,
+    "max_candidates_per_cycle": 5,
+    "quality_delta_min": 0.05,
+    "token_reduction_target_pct": 25,
+    "safety_violation_budget": 0
+  },
+  "veto_policy": {
+    "deterministic_gates_first": true,
+    "reviewer_veto_enabled": true,
+    "allow_override_with_human_approval_only": true
+  },
+  "personas": {
+    "conservative": {
+      "risk_multiplier": 0.6,
+      "veto_sensitivity": "high",
+      "repair_aggressiveness": "low"
+    },
+    "balanced": {
+      "risk_multiplier": 1.0,
+      "veto_sensitivity": "medium",
+      "repair_aggressiveness": "medium"
+    },
+    "aggressive": {
+      "risk_multiplier": 1.3,
+      "veto_sensitivity": "low",
+      "repair_aggressiveness": "high"
+    }
+  }
+}

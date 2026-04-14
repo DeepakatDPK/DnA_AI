@@ -34,7 +34,10 @@
 8. `DOC-070-Multi-Agent-Platform-Master-Plan.md`  
    Detailed architecture and phased implementation plan for local multi-agent platform and MT5 trading track.
 
-9. `..\Models\README.md`  
+9. `DOC-080-Full-Potential-Upgrade-Plan.md`  
+   Detailed execution roadmap to reach full-potential capability across neural mesh routing, self-repair, visual/news intelligence, and persona controls.
+
+10. `..\Models\README.md`  
    Live model registry for status and capability tracking.
 
 ## Rule

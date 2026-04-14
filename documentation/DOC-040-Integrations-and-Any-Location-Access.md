@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.8.0`
+- Version: `1.10.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -293,6 +293,34 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-cycle.ps
   -UpdateGate
 ```
 
+Enable provider-based forecast adapter (TiRex with baseline fallback):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\install-forecast-models.ps1" -IncludeMoirai
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-forecast-provider.ps1" `
+  -Enabled $true `
+  -Provider tirex `
+  -FallbackProvider baseline `
+  -Mode forecast-priority `
+  -MinConfidence 0.45 `
+  -Window 96
+```
+
+Optional first-time runtime dependency setup:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\install-forecast-models.ps1" -IncludeMoirai -InstallRuntime
+```
+
+Inspect forecast output:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-forecast-signal.ps1" `
+  -Provider tirex `
+  -FallbackProvider baseline `
+  -AsJson
+```
+
 Run full validation suite and inspect status:
 
 ```powershell
@@ -305,7 +333,14 @@ Core files:
 1. `D:\DnA AI\trading\mt5\adapter.psm1`
 2. `D:\DnA AI\trading\engine\trading-core.psm1`
 3. `D:\DnA AI\trading\config\risk-policy.json`
-4. `D:\DnA AI\trading\gates\gate-status.json`
+4. `D:\DnA AI\trading\config\forecast-policy.json`
+5. `D:\DnA AI\trading\forecast\forecast_adapter.py`
+6. `D:\DnA AI\trading\gates\gate-status.json`
+
+Forecast runtime note:
+
+1. `TiRex` may require additional Python runtime setup on Windows; if unavailable, keep fallback as `baseline`.
+2. `Moirai` requires `uni2ts` setup and is wired as a hook provider.
 
 ## 15. Security and Access Notes
 
@@ -328,3 +363,5 @@ Core files:
 | 1.6.0   | 2026-04-14 | Team   | Added Phase 5 connector ingestion and Onyx/OpenHands-lite integration patterns |
 | 1.7.0   | 2026-04-14 | Team   | Added Phase 6 Slack/Linear/GitHub-ready event trigger and autonomous PR governance integrations |
 | 1.8.0   | 2026-04-14 | Team   | Added Phase 7 MT5 trading-track integration and gate lifecycle operation patterns |
+| 1.9.0   | 2026-04-14 | Team   | Added Phase 7 forecast adapter integration (TiRex/Moirai hooks with baseline fallback controls) |
+| 1.10.0  | 2026-04-14 | Team   | Added forecast-model installation integration for local `Models\` lifecycle control |
