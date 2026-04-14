@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-010`
-- Version: `1.13.0`
+- Version: `1.14.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -34,7 +34,8 @@ D:\DnA AI
 |   |-- DOC-050-Change-Management.md
 |   |-- DOC-060-Reference-Repository-Evaluation.md
 |   |-- DOC-070-Multi-Agent-Platform-Master-Plan.md
-|   `-- DOC-080-Full-Potential-Upgrade-Plan.md
+|   |-- DOC-080-Full-Potential-Upgrade-Plan.md
+|   `-- DOC-090-Project-Status-Report.md
 |-- llama.cpp\
 |   `-- bin\
 |       |-- llama-cli.exe
@@ -278,3 +279,4 @@ A project state is considered conformant when:
 | 1.11.0  | 2026-04-14 | Team   | Added neural-mesh orchestrator policy file and updated model-folder inventory to current local setup |
 | 1.12.0  | 2026-04-14 | Team   | Added DOC-080 full-potential upgrade roadmap to controlled documentation structure |
 | 1.13.0  | 2026-04-14 | Team   | Added Phase 8 structure coverage for mesh-runtime module, persona/news/benchmark scripts, candidate-promotion policy, and runtime bridge/repair artifacts |
+| 1.14.0  | 2026-04-14 | Team   | Added DOC-090 project status report to controlled documentation structure |

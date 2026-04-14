@@ -21,6 +21,7 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - Reference repo evaluation and adoption plan: `documentation\DOC-060-Reference-Repository-Evaluation.md`
 - Multi-agent master implementation plan: `documentation\DOC-070-Multi-Agent-Platform-Master-Plan.md`
 - Full-potential upgrade roadmap: `documentation\DOC-080-Full-Potential-Upgrade-Plan.md`
+- Current project status report: `documentation\DOC-090-Project-Status-Report.md`
 
 ## Current Runtime Paths
 

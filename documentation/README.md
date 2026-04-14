@@ -4,7 +4,7 @@
 
 - Document Set: `DnA AI Local LLM Documentation`
 - Owner: `Project Team`
-- Effective Date: `2026-04-13`
+- Effective Date: `2026-04-14`
 - Review Cycle: `Monthly or on any operational change`
 - Status: `Active`
 
@@ -37,8 +37,11 @@
 9. `DOC-080-Full-Potential-Upgrade-Plan.md`  
    Detailed execution roadmap to reach full-potential capability across neural mesh routing, self-repair, visual/news intelligence, and persona controls.
 
-10. `..\Models\README.md`  
-   Live model registry for status and capability tracking.
+10. `DOC-090-Project-Status-Report.md`  
+    Current consolidated project status snapshot across delivered phases, readiness, constraints, and near-term priorities.
+
+11. `..\Models\README.md`  
+    Live model registry for status and capability tracking.
 
 ## Rule
 
