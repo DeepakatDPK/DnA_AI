@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.23.0`
+- Version: `1.24.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -158,6 +158,29 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-local-server.p
 Default endpoint:
 
 - `http://127.0.0.1:8080`
+
+### Step 5: Start multiple local model servers together (Python control plane)
+
+```powershell
+python "D:\DnA AI\scripts\dna_ai.py" multi-server start `
+  --project-root "D:\DnA AI" `
+  --model "Qwen3-Coder-30B-A3B-Instruct-Q5_K_M" `
+  --model "WideSeek-R1-4b.Q5_K_M" `
+  --base-port 8161 `
+  --performance-profile dynamic-max
+```
+
+Check multi-server status:
+
+```powershell
+python "D:\DnA AI\scripts\dna_ai.py" multi-server status --project-root "D:\DnA AI"
+```
+
+Stop tracked multi-server instances:
+
+```powershell
+python "D:\DnA AI\scripts\dna_ai.py" multi-server stop --project-root "D:\DnA AI"
+```
 
 ## 5. Agent Toolchain Sequence (Phase 1)
 
@@ -720,3 +743,4 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-live-tradin
 | 1.21.0  | 2026-04-14 | Team   | Added project terminate runtime API endpoint and dashboard Home terminate action control |
 | 1.22.0  | 2026-04-14 | Team   | Added multi-model per-mode launch policies and project launch-activity API/workflow from Home dashboard |
 | 1.23.0  | 2026-04-17 | Team   | Added Python control-plane runbook path (`scripts\dna_ai.py`) and launcher guidance for Python-first operations |
+| 1.24.0  | 2026-04-17 | Team   | Added multi-server llama.cpp runtime operations (`multi-server start/status/stop`) for concurrent model serving |

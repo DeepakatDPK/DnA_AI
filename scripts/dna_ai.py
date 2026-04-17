@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -248,6 +249,113 @@ def index_path(root: Path) -> Path:
     return root / "runtime" / "ingestion" / "knowledge-index.json"
 
 
+def multi_runtime_path(root: Path) -> Path:
+    return root / "runtime" / "config" / "llama-multi-runtime.json"
+
+
+def slug(text: str) -> str:
+    out = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return out or "model"
+
+
+def pid_running(pid: int) -> bool:
+    done = subprocess.run(
+        ["tasklist", "/FI", f"PID eq {int(pid)}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    text = (done.stdout or "") + "\n" + (done.stderr or "")
+    return ("No tasks are running" not in text) and (str(int(pid)) in text)
+
+
+def find_alias_in_models_payload(payload: Any, alias: str) -> bool:
+    if not isinstance(payload, dict):
+        return False
+    target = alias.lower()
+    rows = payload.get("data") if isinstance(payload.get("data"), list) else payload.get("models")
+    if not isinstance(rows, list):
+        return False
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        for key in ("id", "name", "model"):
+            value = row.get(key)
+            if isinstance(value, str) and value.lower() == target:
+                return True
+        aliases = row.get("aliases")
+        if isinstance(aliases, list):
+            for value in aliases:
+                if isinstance(value, str) and value.lower() == target:
+                    return True
+    return False
+
+
+def probe_server(host: str, port: int, alias: str = "", timeout_sec: float = 2.0) -> tuple[bool, bool, str]:
+    url = f"http://{host}:{port}/v1/models"
+    try:
+        with urllib.request.urlopen(url, timeout=timeout_sec) as response:
+            payload = json.loads(response.read().decode("utf-8", errors="ignore"))
+        if alias:
+            alias_ok = find_alias_in_models_payload(payload, alias)
+            return True, alias_ok, ""
+        return True, True, ""
+    except Exception as exc:
+        return False, False, str(exc)
+
+
+def stop_pid(pid: int) -> bool:
+    done = subprocess.run(["taskkill", "/PID", str(int(pid)), "/F"], capture_output=True, text=True, check=False)
+    return done.returncode == 0
+
+
+def stop_all_llama_servers() -> bool:
+    done = subprocess.run(["taskkill", "/IM", "llama-server.exe", "/F"], capture_output=True, text=True, check=False)
+    return done.returncode == 0
+
+
+def read_control_settings_models(root: Path) -> list[str]:
+    settings_file = root / "runtime" / "config" / "control-center-settings.json"
+    settings = load_json(settings_file, {})
+    rows = settings.get("models", [])
+    if not isinstance(rows, list):
+        return []
+    out: list[str] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if not bool(row.get("enabled", False)):
+            continue
+        folder = str(row.get("folder", "")).strip()
+        if folder:
+            out.append(folder)
+    return out
+
+
+def resolve_multi_models(root: Path, requested_models: list[str], from_settings: bool, max_models: int) -> list[Path]:
+    _, _, models_dir = with_llama_env(root)
+    model_inputs: list[str] = [str(x).strip() for x in requested_models if str(x).strip()]
+    if from_settings:
+        model_inputs.extend(read_control_settings_models(root))
+
+    resolved: list[Path] = []
+    seen: set[str] = set()
+
+    for model_input in model_inputs:
+        model_path = resolve_model(model_input, models_dir)
+        key = str(model_path).lower()
+        if key not in seen:
+            seen.add(key)
+            resolved.append(model_path)
+
+    if not resolved:
+        resolved.append(resolve_model("", models_dir))
+
+    if max_models > 0:
+        resolved = resolved[:max_models]
+    return resolved
+
+
 def load_json(p: Path, default: Any) -> Any:
     if not p.is_file():
         return default
@@ -435,6 +543,258 @@ def cmd_server(a: argparse.Namespace) -> int:
         return run(cmd, env=env, cwd=root)
     except Exception as exc:
         return fail(str(exc))
+
+
+def cmd_multi_server_start(a: argparse.Namespace) -> int:
+    root = root_from_arg(a.project_root)
+    try:
+        env, _, _ = with_llama_env(root)
+        exe = root / "llama.cpp" / "bin" / "llama-server.exe"
+        if not exe.is_file():
+            return fail(f"llama-server.exe not found: {exe}")
+
+        if a.replace_existing:
+            cmd_multi_server_stop(argparse.Namespace(project_root=str(root), all_llama=False, json=False))
+
+        model_paths = resolve_multi_models(
+            root=root,
+            requested_models=list(a.model or []),
+            from_settings=bool(a.from_settings),
+            max_models=int(a.max_models),
+        )
+
+        base_port = int(a.base_port)
+        if base_port < 1 or base_port > 65535:
+            return fail("--base-port must be in range 1..65535")
+
+        threads = a.threads if a.threads > 0 else (os.cpu_count() or 1)
+        ngl = eff_ngl(a.gpu_layers, a.performance_profile)
+        dev = eff_dev(a.device, a.performance_profile)
+
+        log_dir = root / "runtime" / "logs" / "llama-multi"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        runtime_file = multi_runtime_path(root)
+        runtime_file.parent.mkdir(parents=True, exist_ok=True)
+
+        instances: list[dict[str, Any]] = []
+        alias_seen: set[str] = set()
+
+        for idx, model_path in enumerate(model_paths):
+            port = base_port + idx
+            if port > 65535:
+                return fail(f"Port out of range while assigning model index {idx}: {port}")
+
+            base_alias = f"{a.alias_prefix}-{slug(model_path.parent.name)}"
+            alias = base_alias
+            serial = 2
+            while alias.lower() in alias_seen:
+                alias = f"{base_alias}-{serial}"
+                serial += 1
+            alias_seen.add(alias.lower())
+
+            ctx = rec_ctx(model_path, a.performance_profile, a.context)
+            stdout_log = log_dir / f"{alias}-{port}.out.log"
+            stderr_log = log_dir / f"{alias}-{port}.err.log"
+
+            cmd = [
+                str(exe),
+                "-m",
+                str(model_path),
+                "--host",
+                a.listen_host,
+                "--port",
+                str(port),
+                "-c",
+                str(ctx),
+                "-ngl",
+                str(ngl),
+                "-t",
+                str(threads),
+                "-tb",
+                str(threads),
+                "-fit",
+                "on",
+                "-a",
+                alias,
+                "--jinja",
+            ]
+            if dev:
+                cmd += ["-dev", dev]
+            if a.api_key:
+                cmd += ["--api-key", a.api_key]
+
+            creationflags = 0
+            if os.name == "nt":
+                creationflags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+
+            with stdout_log.open("ab") as out_h, stderr_log.open("ab") as err_h:
+                proc = subprocess.Popen(
+                    cmd,
+                    cwd=str(root),
+                    env=env,
+                    stdout=out_h,
+                    stderr=err_h,
+                    creationflags=creationflags,
+                )
+
+            ready = False
+            alias_ready = False
+            probe_error = ""
+            wait_sec = max(0, int(a.wait_ready_sec))
+            if wait_sec > 0:
+                deadline = time.time() + wait_sec
+                while time.time() < deadline:
+                    if proc.poll() is not None:
+                        probe_error = f"process exited with code {proc.returncode}"
+                        break
+                    ok, alias_ok, probe_error = probe_server(a.listen_host, port, alias=alias, timeout_sec=2.0)
+                    if ok:
+                        ready = True
+                        alias_ready = alias_ok
+                        if alias_ok:
+                            break
+                    time.sleep(0.7)
+
+            instances.append(
+                {
+                    "pid": int(proc.pid),
+                    "model_path": str(model_path),
+                    "folder": model_path.parent.name,
+                    "alias": alias,
+                    "host": a.listen_host,
+                    "port": int(port),
+                    "performance_profile": a.performance_profile,
+                    "context": int(ctx),
+                    "threads": int(threads),
+                    "ready": bool(ready),
+                    "alias_ready": bool(alias_ready),
+                    "error": probe_error,
+                    "stdout_log": str(stdout_log),
+                    "stderr_log": str(stderr_log),
+                    "started_at": now_iso(),
+                }
+            )
+
+        runtime = {
+            "generated_at": now_iso(),
+            "project_root": str(root),
+            "listen_host": a.listen_host,
+            "base_port": int(base_port),
+            "performance_profile": a.performance_profile,
+            "instances": instances,
+        }
+        save_json(runtime_file, runtime)
+
+        rows = []
+        for item in instances:
+            rows.append(
+                [
+                    str(item["pid"]),
+                    item["alias"],
+                    str(item["port"]),
+                    "yes" if item["ready"] else "no",
+                    "yes" if item["alias_ready"] else "no",
+                    item["folder"],
+                ]
+            )
+        print(table(["PID", "Alias", "Port", "Ready", "Alias OK", "Folder"], rows))
+        print(f"Runtime file: {runtime_file}")
+        return 0
+    except Exception as exc:
+        return fail(str(exc))
+
+
+def cmd_multi_server_status(a: argparse.Namespace) -> int:
+    root = root_from_arg(a.project_root)
+    runtime = load_json(multi_runtime_path(root), {})
+    items = runtime.get("instances", [])
+    if not isinstance(items, list) or not items:
+        if a.json:
+            print(json.dumps({"total": 0, "instances": []}, indent=2))
+        else:
+            print("(no multi-server runtime found)")
+        return 0
+
+    host = str(runtime.get("listen_host", "127.0.0.1"))
+    out = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        pid = int(item.get("pid", 0))
+        port = int(item.get("port", 0))
+        alias = str(item.get("alias", ""))
+        running = pid_running(pid) if pid > 0 else False
+        online, alias_ok, probe_error = probe_server(host, port, alias=alias, timeout_sec=2.0)
+        row = dict(item)
+        row["running"] = bool(running)
+        row["online"] = bool(online)
+        row["alias_ok"] = bool(alias_ok)
+        row["probe_error"] = probe_error
+        out.append(row)
+
+    if a.json:
+        print(json.dumps({"total": len(out), "instances": out}, indent=2))
+        return 0
+
+    rows = []
+    for item in out:
+        rows.append(
+            [
+                str(item.get("pid", "")),
+                str(item.get("alias", "")),
+                str(item.get("port", "")),
+                "yes" if item.get("running") else "no",
+                "yes" if item.get("online") else "no",
+                "yes" if item.get("alias_ok") else "no",
+                str(item.get("folder", "")),
+            ]
+        )
+    print(table(["PID", "Alias", "Port", "Running", "Online", "Alias OK", "Folder"], rows))
+    return 0
+
+
+def cmd_multi_server_stop(a: argparse.Namespace) -> int:
+    root = root_from_arg(a.project_root)
+    stopped: list[int] = []
+
+    runtime_file = multi_runtime_path(root)
+    runtime = load_json(runtime_file, {})
+    items = runtime.get("instances", []) if isinstance(runtime, dict) else []
+    if isinstance(items, list):
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            pid = int(item.get("pid", 0))
+            if pid <= 0:
+                continue
+            if stop_pid(pid):
+                stopped.append(pid)
+
+    if bool(a.all_llama):
+        stop_all_llama_servers()
+
+    save_json(
+        runtime_file,
+        {
+            "generated_at": now_iso(),
+            "project_root": str(root),
+            "listen_host": "",
+            "base_port": 0,
+            "performance_profile": "",
+            "instances": [],
+        },
+    )
+
+    if a.json:
+        print(json.dumps({"stopped_count": len(stopped), "stopped_pids": stopped}, indent=2))
+        return 0
+
+    print(f"Stopped instances: {len(stopped)}")
+    if stopped:
+        print("PIDs:", ", ".join(str(pid) for pid in stopped))
+    if a.all_llama:
+        print("Issued stop-all for llama-server.exe processes.")
+    return 0
 
 
 def cmd_connector_register(a: argparse.Namespace) -> int:
@@ -664,6 +1024,35 @@ def parser() -> argparse.ArgumentParser:
     x.add_argument("--api-key", default="")
     x.add_argument("--performance-profile", choices=PROFILES, default="dynamic-max")
     x.set_defaults(func=cmd_server)
+
+    m = s.add_parser("multi-server", help="Run multiple llama-server instances together.")
+    ms = m.add_subparsers(dest="multi_cmd", required=True)
+
+    x = ms.add_parser("start", help="Start multiple models as parallel llama-server instances.")
+    x.add_argument("--model", action="append", default=[], help="Model path/folder. Repeat for multiple models.")
+    x.add_argument("--from-settings", action="store_true", help="Include enabled models from runtime control settings.")
+    x.add_argument("--max-models", type=int, default=3, help="Maximum models to launch.")
+    x.add_argument("--listen-host", default="127.0.0.1")
+    x.add_argument("--base-port", type=int, default=8091)
+    x.add_argument("--alias-prefix", default="local-llm")
+    x.add_argument("--context", type=int, default=0)
+    x.add_argument("--gpu-layers", default="")
+    x.add_argument("--device", default="")
+    x.add_argument("--threads", type=int, default=0)
+    x.add_argument("--api-key", default="")
+    x.add_argument("--performance-profile", choices=PROFILES, default="dynamic-max")
+    x.add_argument("--replace-existing", action="store_true", help="Stop tracked multi-server instances before start.")
+    x.add_argument("--wait-ready-sec", type=int, default=45, help="Readiness wait per model in seconds.")
+    x.set_defaults(func=cmd_multi_server_start)
+
+    x = ms.add_parser("status", help="Show status of tracked multi-server instances.")
+    x.add_argument("--json", action="store_true")
+    x.set_defaults(func=cmd_multi_server_status)
+
+    x = ms.add_parser("stop", help="Stop tracked multi-server instances.")
+    x.add_argument("--all-llama", action="store_true", help="Also stop all llama-server.exe processes.")
+    x.add_argument("--json", action="store_true")
+    x.set_defaults(func=cmd_multi_server_stop)
 
     c = s.add_parser("connector", help="Connector registry and ingestion.")
     cs = c.add_subparsers(dest="connector_cmd", required=True)

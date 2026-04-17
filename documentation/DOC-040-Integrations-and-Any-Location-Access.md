@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.20.0`
+- Version: `1.21.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -70,6 +70,28 @@ curl http://127.0.0.1:8080/v1/chat/completions `
   -H "Content-Type: application/json" `
   -d "{\"model\":\"local-llm\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}"
 ```
+
+### 5.3 Multi-model local API serving (parallel llama.cpp instances)
+
+```powershell
+python "D:\DnA AI\scripts\dna_ai.py" multi-server start `
+  --project-root "D:\DnA AI" `
+  --model "Qwen3-Coder-30B-A3B-Instruct-Q5_K_M" `
+  --model "WideSeek-R1-4b.Q5_K_M" `
+  --base-port 8161 `
+  --performance-profile dynamic-max
+```
+
+Lifecycle commands:
+
+```powershell
+python "D:\DnA AI\scripts\dna_ai.py" multi-server status --project-root "D:\DnA AI"
+python "D:\DnA AI\scripts\dna_ai.py" multi-server stop --project-root "D:\DnA AI"
+```
+
+Runtime tracking file:
+
+1. `D:\DnA AI\runtime\config\llama-multi-runtime.json`
 
 ## 6. Orchestrator Integration Pattern
 
@@ -526,3 +548,4 @@ Governance files:
 | 1.18.0  | 2026-04-14 | Team   | Added project terminate runtime API integration and Home terminate control behavior |
 | 1.19.0  | 2026-04-14 | Team   | Added launch-activity integration endpoint and mode-specific multi-model launch behavior |
 | 1.20.0  | 2026-04-17 | Team   | Added Python-first integration pattern via `scripts\dna_ai.py` with native runtime commands and full PowerShell bridge support |
+| 1.21.0  | 2026-04-17 | Team   | Added Python multi-server integration pattern for concurrent llama.cpp model serving with runtime status/stop controls |

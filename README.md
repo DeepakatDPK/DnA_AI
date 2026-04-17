@@ -122,6 +122,30 @@ To run server:
 python "D:\DnA AI\scripts\dna_ai.py" server --project-root "D:\DnA AI"
 ```
 
+To run multiple llama.cpp model servers together:
+
+```powershell
+python "D:\DnA AI\scripts\dna_ai.py" multi-server start `
+  --project-root "D:\DnA AI" `
+  --model "Qwen3-Coder-30B-A3B-Instruct-Q5_K_M" `
+  --model "WideSeek-R1-4b.Q5_K_M" `
+  --base-port 8161 `
+  --performance-profile dynamic-max
+
+python "D:\DnA AI\scripts\dna_ai.py" multi-server status --project-root "D:\DnA AI"
+python "D:\DnA AI\scripts\dna_ai.py" multi-server stop --project-root "D:\DnA AI"
+```
+
+Auto-select enabled models from runtime settings:
+
+```powershell
+python "D:\DnA AI\scripts\dna_ai.py" multi-server start `
+  --project-root "D:\DnA AI" `
+  --from-settings `
+  --max-models 3 `
+  --base-port 8161
+```
+
 Performance profile options:
 
 - `dynamic-max` (default): adaptive GPU + CPU + RAM
