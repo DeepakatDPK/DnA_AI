@@ -52,7 +52,10 @@
 14. `DOC-130-Live-Trading-Readiness-Checklist.md`  
     Formal gate-unlock checklist and readiness evaluation workflow for live trading.
 
-15. `..\Models\README.md`  
+15. `DOC-140-Python-Control-Plane-Improvement-Analysis.md`  
+    Improvement roadmap and hardening priorities for Python-first control-plane operations.
+
+16. `..\Models\README.md`  
     Live model registry for status and capability tracking.
 
 ## Rule

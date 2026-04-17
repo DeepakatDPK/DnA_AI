@@ -3,6 +3,7 @@
 This repository is configured for running local LLMs with `llama.cpp` on Windows.
 
 Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
+Primary control-plane entrypoint is now Python: `scripts\dna_ai.py`.
 
 ## Project Scope
 
@@ -26,6 +27,7 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - Dashboard revision log with images: `documentation\DOC-110-Dashboard-Revision-Log.md`
 - Scope and capability deep research report: `documentation\DOC-120-Scope-and-Capability-Deep-Research-Report.md`
 - Live-trading readiness checklist: `documentation\DOC-130-Live-Trading-Readiness-Checklist.md`
+- Python control-plane improvement analysis: `documentation\DOC-140-Python-Control-Plane-Improvement-Analysis.md`
 
 ## Current Runtime Paths
 
@@ -37,6 +39,7 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 
 ## Operational Scripts
 
+- `scripts\dna_ai.py` (Python control plane: native runtime + PowerShell compatibility bridge)
 - `scripts\find-gguf-model.ps1`
 - `scripts\set-llama-env.ps1`
 - `scripts\run-local-chat.ps1`
@@ -101,21 +104,22 @@ Default runtime mode is now `dynamic-max` (adaptive GPU + CPU + RAM).
 - `scripts\run-local-benchmark-oneclick.ps1`
 - `scripts\evaluate-candidate-profile.ps1`
 - `Open-llama.cpp-Terminal.cmd`
+- `Open-DnA-Python-Control.cmd`
 - `Open llama.cpp Terminal.lnk` (double-click launcher)
 - `Run-Local-Benchmark-OneClick.cmd` (double-click benchmark + readiness)
 
 ## Startup (Fast Path)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-llama-env.ps1"
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\find-gguf-model.ps1"
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-local-chat.ps1"
+python "D:\DnA AI\scripts\dna_ai.py" env-llama --project-root "D:\DnA AI"
+python "D:\DnA AI\scripts\dna_ai.py" models --project-root "D:\DnA AI" --numbered
+python "D:\DnA AI\scripts\dna_ai.py" chat --project-root "D:\DnA AI"
 ```
 
 To run server:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\start-local-server.ps1"
+python "D:\DnA AI\scripts\dna_ai.py" server --project-root "D:\DnA AI"
 ```
 
 Performance profile options:
@@ -129,7 +133,7 @@ Performance profile options:
 
 Double-click:
 
-- `D:\DnA AI\Open llama.cpp Terminal.lnk`
+- `D:\DnA AI\Open-DnA-Python-Control.cmd`
 
 The launcher now shows numbered model options (`[1]`, `[2]`, `[3]`).
 
@@ -147,6 +151,7 @@ This now does all of these in one click:
 - activates llama environment (`set-llama-env.ps1`)
 - activates agent tool environment (`set-agent-env.ps1`)
 - launches control center dashboard (`settings`, `mission`, `terminal` tabs)
+- uses Python control-plane entrypoint (`scripts\dna_ai.py`) for orchestration
 
 ## One-Click Benchmark + Readiness
 

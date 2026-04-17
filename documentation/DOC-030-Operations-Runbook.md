@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.22.0`
+- Version: `1.23.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -19,6 +19,10 @@ Provide a repeatable runbook for:
 Default runtime profile is `dynamic-max` (adaptive GPU + CPU + RAM).
 
 ## 3. Operational Scripts
+
+Python control-plane script:
+
+- `D:\DnA AI\scripts\dna_ai.py`
 
 Core LLM scripts:
 
@@ -111,7 +115,19 @@ Phase 8 neural-mesh, persona, news, and benchmark scripts:
 Launchers:
 
 - `D:\DnA AI\Open-llama.cpp-Terminal.cmd`
+- `D:\DnA AI\Open-DnA-Python-Control.cmd`
 - `D:\DnA AI\Open llama.cpp Terminal.lnk`
+
+### 3.1 Python-First Control Plane
+
+Use the Python entrypoint to run core workflows and bridge all legacy PowerShell scripts:
+
+```powershell
+python "D:\DnA AI\scripts\dna_ai.py" models --numbered
+python "D:\DnA AI\scripts\dna_ai.py" open-shell
+python "D:\DnA AI\scripts\dna_ai.py" server --alias "local-llm"
+python "D:\DnA AI\scripts\dna_ai.py" script run-dashboard-smoke.ps1 -- --Port 8215 --AsJson
+```
 
 ## 4. Standard LLM Sequence
 
@@ -703,3 +719,4 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-live-tradin
 | 1.20.0  | 2026-04-14 | Team   | Updated settings page to Welcome Home project status center with full activate/deactivate runtime controls and new project activation API endpoints |
 | 1.21.0  | 2026-04-14 | Team   | Added project terminate runtime API endpoint and dashboard Home terminate action control |
 | 1.22.0  | 2026-04-14 | Team   | Added multi-model per-mode launch policies and project launch-activity API/workflow from Home dashboard |
+| 1.23.0  | 2026-04-17 | Team   | Added Python control-plane runbook path (`scripts\dna_ai.py`) and launcher guidance for Python-first operations |

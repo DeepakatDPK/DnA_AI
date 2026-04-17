@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.19.0`
+- Version: `1.20.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -23,6 +23,14 @@ Outcome:
 
 1. Adds `D:\DnA AI\llama.cpp\bin` to current session `PATH`
 2. Sets `LLAMA_MODELS_DIR`
+
+Python-first equivalent:
+
+```powershell
+python "D:\DnA AI\scripts\dna_ai.py" env-llama
+python "D:\DnA AI\scripts\dna_ai.py" models --numbered
+python "D:\DnA AI\scripts\dna_ai.py" chat
+```
 
 ## 4. Any-Location Access for Agent Tooling
 
@@ -44,6 +52,7 @@ Verify:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\find-agent-tools.ps1"
+python "D:\DnA AI\scripts\dna_ai.py" env-agent
 ```
 
 ## 5. OpenAI-Compatible Local API Integration
@@ -516,3 +525,4 @@ Governance files:
 | 1.17.0  | 2026-04-14 | Team   | Updated control-center integration for Welcome Home status view and full project activate/deactivate runtime API flow |
 | 1.18.0  | 2026-04-14 | Team   | Added project terminate runtime API integration and Home terminate control behavior |
 | 1.19.0  | 2026-04-14 | Team   | Added launch-activity integration endpoint and mode-specific multi-model launch behavior |
+| 1.20.0  | 2026-04-17 | Team   | Added Python-first integration pattern via `scripts\dna_ai.py` with native runtime commands and full PowerShell bridge support |

@@ -1,3 +1,8 @@
 @echo off
 set "PROJECT_ROOT=D:\DnA AI"
-powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%PROJECT_ROOT%\scripts\activate-project-and-launch-dashboard.ps1" -ProjectRoot "%PROJECT_ROOT%" -Port 8090 -LaunchMode all-tabs
+where py >nul 2>nul
+if %ERRORLEVEL%==0 (
+  py -3 "%PROJECT_ROOT%\scripts\dna_ai.py" activate-dashboard --project-root "%PROJECT_ROOT%" --port 8090 --launch-mode all-tabs
+) else (
+  python "%PROJECT_ROOT%\scripts\dna_ai.py" activate-dashboard --project-root "%PROJECT_ROOT%" --port 8090 --launch-mode all-tabs
+)
