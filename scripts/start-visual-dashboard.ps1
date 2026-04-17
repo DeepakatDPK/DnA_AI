@@ -833,6 +833,83 @@ function Get-ControlProfiles {
     )
 }
 
+function Get-DefaultModePolicies {
+    return @(
+        [PSCustomObject]@{
+            profile_id = "interaction"
+            max_live_models = 2
+            allowed_purposes = @("general-chat", "coding", "review-veto")
+            preferred_folders = @("Phi-3.5-mini-instruct-Q5_K_M", "WideSeek-R1-4b.Q5_K_M", "Qwen3-Coder-30B-A3B-Instruct-Q5_K_M")
+            description = "Coding and daily interaction with planner + fast reviewer."
+        },
+        [PSCustomObject]@{
+            profile_id = "research"
+            max_live_models = 2
+            allowed_purposes = @("research", "vision", "memory", "coding", "general-chat")
+            preferred_folders = @("Qwen3-Embedding-0.6B-GGUF", "Qwen2.5-VL-7B-Instruct-Q5_K_M", "Phi-3.5-mini-instruct-Q5_K_M")
+            description = "Retrieval-heavy and evidence exploration mode with visual + memory support."
+        },
+        [PSCustomObject]@{
+            profile_id = "trading"
+            max_live_models = 3
+            allowed_purposes = @("trading-execution", "forecast", "review-veto", "memory")
+            preferred_folders = @("WideSeek-R1-4b.Q5_K_M", "Qwen3-Embedding-0.6B-GGUF", "Phi-3.5-mini-instruct-Q5_K_M")
+            description = "Trading runtime with veto and memory-focused reasoning flow."
+        }
+    )
+}
+
+function Get-DefaultLaunchActivities {
+    return @(
+        [PSCustomObject]@{
+            id = "interaction-session"
+            name = "Interaction Session"
+            profile_id = "interaction"
+            description = "Chat + coding assistant workflow."
+        },
+        [PSCustomObject]@{
+            id = "research-sprint"
+            name = "Research Sprint"
+            profile_id = "research"
+            description = "Research and analysis workflow."
+        },
+        [PSCustomObject]@{
+            id = "trading-runtime"
+            name = "Trading Runtime"
+            profile_id = "trading"
+            description = "Trading-focused execution workflow."
+        }
+    )
+}
+
+function Get-ModePolicyByProfile {
+    param(
+        [string]$ProfileId
+    )
+
+    foreach ($policy in @(Get-DefaultModePolicies)) {
+        if ([string]$policy.profile_id -ieq [string]$ProfileId) {
+            return $policy
+        }
+    }
+
+    return (Get-DefaultModePolicies | Select-Object -First 1)
+}
+
+function Get-LaunchActivityById {
+    param(
+        [string]$ActivityId
+    )
+
+    foreach ($activity in @(Get-DefaultLaunchActivities)) {
+        if ([string]$activity.id -ieq [string]$ActivityId) {
+            return $activity
+        }
+    }
+
+    return (Get-DefaultLaunchActivities | Select-Object -First 1)
+}
+
 function Get-PurposeOptions {
     return @(
         "general-chat",
@@ -1024,6 +1101,197 @@ function Resolve-ActivationModelPath {
     return ""
 }
 
+function Convert-ToAliasSlug {
+    param(
+        [string]$Text
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Text)) {
+        return "model"
+    }
+
+    $slug = $Text.ToLowerInvariant()
+    $slug = [regex]::Replace($slug, "[^a-z0-9]+", "-")
+    $slug = $slug.Trim("-")
+    if ([string]::IsNullOrWhiteSpace($slug)) {
+        $slug = "model"
+    }
+    return $slug
+}
+
+function Resolve-ActivationLaunchPlan {
+    param(
+        [psobject]$Settings,
+        [string]$ProfileId = "",
+        [string]$ActivityId = ""
+    )
+
+    $targetProfile = if ([string]::IsNullOrWhiteSpace($ProfileId)) {
+        if ($Settings -and $Settings.active_profile) { [string]$Settings.active_profile } else { "interaction" }
+    } else {
+        [string]$ProfileId
+    }
+
+    $resolvedActivity = $null
+    if (-not [string]::IsNullOrWhiteSpace($ActivityId)) {
+        $resolvedActivity = Get-LaunchActivityById -ActivityId $ActivityId
+    } elseif ($Settings -and $Settings.selected_activity) {
+        $resolvedActivity = Get-LaunchActivityById -ActivityId ([string]$Settings.selected_activity)
+    } else {
+        $resolvedActivity = Get-LaunchActivityById -ActivityId ""
+    }
+
+    if ($resolvedActivity -and $resolvedActivity.profile_id) {
+        $targetProfile = [string]$resolvedActivity.profile_id
+    }
+
+    $policy = Get-ModePolicyByProfile -ProfileId $targetProfile
+    $allowedPurposes = @($policy.allowed_purposes | ForEach-Object { [string]$_ })
+    $preferredFolders = @($policy.preferred_folders | ForEach-Object { [string]$_ })
+    $preferredLookup = @{}
+    for ($i = 0; $i -lt $preferredFolders.Count; $i++) {
+        $preferredLookup[$preferredFolders[$i].ToLowerInvariant()] = $i
+    }
+
+    $maxLiveModels = 1
+    try { $maxLiveModels = [int]$policy.max_live_models } catch { $maxLiveModels = 1 }
+    if ($maxLiveModels -lt 1) {
+        $maxLiveModels = 1
+    }
+
+    $basePort = 8091
+    if ($Settings -and (Test-HasProperty -Object $Settings -Name "local_server_base_port")) {
+        try {
+            $candidate = [int]$Settings.local_server_base_port
+            if ($candidate -ge 1 -and $candidate -le 65535) {
+                $basePort = $candidate
+            }
+        } catch {
+            $basePort = 8091
+        }
+    } elseif ($Settings -and (Test-HasProperty -Object $Settings -Name "local_server_port")) {
+        try {
+            $candidate = [int]$Settings.local_server_port
+            if ($candidate -ge 1 -and $candidate -le 65535) {
+                $basePort = $candidate
+            }
+        } catch {
+            $basePort = 8091
+        }
+    }
+
+    $aliasPrefix = "local-llm"
+    if ($Settings -and $Settings.local_server_alias) {
+        $aliasPrefix = [string]$Settings.local_server_alias
+    }
+    if ([string]::IsNullOrWhiteSpace($aliasPrefix)) {
+        $aliasPrefix = "local-llm"
+    }
+
+    $enabledModels = @()
+    if ($Settings -and $Settings.models) {
+        $enabledModels = @(
+            $Settings.models |
+            Where-Object { [bool]$_.enabled -eq $true -and [bool]$_.downloaded -eq $true }
+        )
+    }
+
+    $modelsRoot = Join-Path $projectRoot "Models"
+    $candidates = @()
+    foreach ($m in $enabledModels) {
+        $folder = [string]$m.folder
+        if ([string]::IsNullOrWhiteSpace($folder)) {
+            continue
+        }
+        $folderPath = Join-Path $modelsRoot $folder
+        $modelPath = Get-FirstGgufFromFolder -FolderPath $folderPath
+        if ([string]::IsNullOrWhiteSpace($modelPath)) {
+            continue
+        }
+
+        $purpose = if ($m.purpose) { [string]$m.purpose } else { "general-chat" }
+        $sizeGb = 0.0
+        try { $sizeGb = [double]$m.size_gb } catch { $sizeGb = 0.0 }
+        if ($sizeGb -le 0 -and (Test-Path -LiteralPath $modelPath -PathType Leaf)) {
+            try { $sizeGb = [Math]::Round(((Get-Item -LiteralPath $modelPath).Length / 1GB), 2) } catch { $sizeGb = 0.0 }
+        }
+
+        $prefRank = 9999
+        if ($preferredLookup.ContainsKey($folder.ToLowerInvariant())) {
+            $prefRank = [int]$preferredLookup[$folder.ToLowerInvariant()]
+        }
+
+        $purposeAllowed = $false
+        if ($allowedPurposes.Count -eq 0) {
+            $purposeAllowed = $true
+        } else {
+            $purposeAllowed = ($allowedPurposes -contains $purpose)
+        }
+
+        $candidates += [PSCustomObject]@{
+            folder = $folder
+            purpose = $purpose
+            size_gb = $sizeGb
+            model_path = $modelPath
+            preferred_rank = $prefRank
+            purpose_allowed = $purposeAllowed
+        }
+    }
+
+    $ordered = @(
+        $candidates |
+        Sort-Object -Property `
+            @{ Expression = { if ($_.purpose_allowed) { 0 } else { 1 } } }, `
+            @{ Expression = "preferred_rank"; Ascending = $true }, `
+            @{ Expression = "size_gb"; Ascending = $true }, `
+            @{ Expression = "folder"; Ascending = $true }
+    )
+
+    $selected = @()
+    $seen = @{}
+    foreach ($item in $ordered) {
+        if ($selected.Count -ge $maxLiveModels) {
+            break
+        }
+        $key = [string]$item.folder
+        if ($seen.ContainsKey($key)) {
+            continue
+        }
+        $seen[$key] = $true
+        $selected += $item
+    }
+
+    $launchModels = @()
+    for ($i = 0; $i -lt $selected.Count; $i++) {
+        $item = $selected[$i]
+        $port = $basePort + $i
+        if ($port -gt 65535) {
+            break
+        }
+        $alias = "{0}-{1}" -f $aliasPrefix, (Convert-ToAliasSlug -Text ([string]$item.folder))
+
+        $launchModels += [PSCustomObject]@{
+            folder = [string]$item.folder
+            purpose = [string]$item.purpose
+            size_gb = [double]$item.size_gb
+            model_path = [string]$item.model_path
+            port = [int]$port
+            alias = [string]$alias
+        }
+    }
+
+    return [PSCustomObject]@{
+        profile_id = [string]$targetProfile
+        activity_id = if ($resolvedActivity) { [string]$resolvedActivity.id } else { "" }
+        activity_name = if ($resolvedActivity) { [string]$resolvedActivity.name } else { "" }
+        policy = $policy
+        base_port = [int]$basePort
+        max_live_models = [int]$maxLiveModels
+        candidate_count = $candidates.Count
+        launch_models = @($launchModels)
+    }
+}
+
 function Get-ApiModels {
     param(
         [string]$ApiBaseUrl
@@ -1104,6 +1372,18 @@ function Get-ControlCenterSettings {
         }
     }
 
+    $localServerBasePort = $localServerPort
+    if ($stored -and (Test-HasProperty -Object $stored -Name "local_server_base_port")) {
+        try {
+            $candidateBasePort = [int]$stored.local_server_base_port
+            if ($candidateBasePort -ge 1 -and $candidateBasePort -le 65535) {
+                $localServerBasePort = $candidateBasePort
+            }
+        } catch {
+            $localServerBasePort = $localServerPort
+        }
+    }
+
     $localServerAlias = "local-llm"
     if ($stored -and $stored.local_server_alias) {
         $localServerAlias = [string]$stored.local_server_alias
@@ -1121,6 +1401,20 @@ function Get-ControlCenterSettings {
     if ($stored -and (Test-HasProperty -Object $stored -Name "auto_start_local_server")) {
         $autoStartLocalServer = [bool]$stored.auto_start_local_server
     }
+
+    $launchActivities = @(Get-DefaultLaunchActivities)
+    $selectedActivity = [string]$launchActivities[0].id
+    if ($stored -and $stored.selected_activity) {
+        $candidateActivity = [string]$stored.selected_activity
+        foreach ($activity in $launchActivities) {
+            if ([string]$activity.id -ieq $candidateActivity) {
+                $selectedActivity = [string]$activity.id
+                break
+            }
+        }
+    }
+
+    $modePolicies = @(Get-DefaultModePolicies)
 
     $storedMap = @{}
     if ($stored -and $stored.models) {
@@ -1180,9 +1474,13 @@ function Get-ControlCenterSettings {
         mission_active = $missionActive
         activated_at = $activatedAt
         local_server_port = $localServerPort
+        local_server_base_port = $localServerBasePort
         local_server_alias = $localServerAlias
         performance_profile = $performanceProfile
         auto_start_local_server = $autoStartLocalServer
+        selected_activity = $selectedActivity
+        launch_activities = $launchActivities
+        mode_policies = $modePolicies
         updated_at = if ($stored -and $stored.updated_at) { [string]$stored.updated_at } else { "" }
         profiles = $profiles
         purpose_options = $purposeOptions
@@ -1210,7 +1508,7 @@ function Save-ControlCenterSettings {
     }
 
     $activatedAt = [string]$current.activated_at
-    if ($Incoming -and $Incoming.activated_at) {
+    if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "activated_at")) {
         $activatedAt = [string]$Incoming.activated_at
     }
     if ($missionActive -and [string]::IsNullOrWhiteSpace($activatedAt)) {
@@ -1223,6 +1521,25 @@ function Save-ControlCenterSettings {
             $localServerPort = [int]$current.local_server_port
         } catch {
             $localServerPort = 8091
+        }
+    }
+
+    $localServerBasePort = $localServerPort
+    if ($current -and (Test-HasProperty -Object $current -Name "local_server_base_port")) {
+        try {
+            $localServerBasePort = [int]$current.local_server_base_port
+        } catch {
+            $localServerBasePort = $localServerPort
+        }
+    }
+    if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "local_server_base_port")) {
+        try {
+            $candidateBasePort = [int]$Incoming.local_server_base_port
+            if ($candidateBasePort -ge 1 -and $candidateBasePort -le 65535) {
+                $localServerBasePort = $candidateBasePort
+            }
+        } catch {
+            # Keep current/default.
         }
     }
     if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "local_server_port")) {
@@ -1263,6 +1580,18 @@ function Save-ControlCenterSettings {
         $autoStartLocalServer = [bool]$Incoming.auto_start_local_server
     }
 
+    $launchActivities = @(Get-DefaultLaunchActivities)
+    $selectedActivity = if ($current -and $current.selected_activity) { [string]$current.selected_activity } else { [string]$launchActivities[0].id }
+    if ($Incoming -and $Incoming.selected_activity) {
+        $candidateActivity = [string]$Incoming.selected_activity
+        foreach ($activity in $launchActivities) {
+            if ([string]$activity.id -ieq $candidateActivity) {
+                $selectedActivity = [string]$activity.id
+                break
+            }
+        }
+    }
+
     $incomingMap = @{}
     if ($Incoming -and $Incoming.models) {
         foreach ($m in @($Incoming.models)) {
@@ -1301,9 +1630,11 @@ function Save-ControlCenterSettings {
         mission_active = $missionActive
         activated_at = $activatedAt
         local_server_port = $localServerPort
+        local_server_base_port = $localServerBasePort
         local_server_alias = $localServerAlias
         performance_profile = $performanceProfile
         auto_start_local_server = $autoStartLocalServer
+        selected_activity = $selectedActivity
         updated_at = (Get-Date).ToString("s")
         models = @($persistModels)
     }
@@ -1368,6 +1699,7 @@ function Get-ProjectEnvironmentStatus {
 
     return [PSCustomObject]@{
         project_active = if ($ControlSettings -and (Test-HasProperty -Object $ControlSettings -Name "mission_active")) { [bool]$ControlSettings.mission_active } else { $false }
+        selected_activity = if ($ControlSettings -and (Test-HasProperty -Object $ControlSettings -Name "selected_activity")) { [string]$ControlSettings.selected_activity } else { "" }
         dashboard_active = $true
         dashboard_uptime_sec = [int]((Get-Date) - $script:DashboardStartedAt).TotalSeconds
         llama_environment_active = $llamaEnvActive
@@ -1377,6 +1709,7 @@ function Get-ProjectEnvironmentStatus {
         local_server_process_count = [int]$llamaRuntime.process_count
         local_server_ports = @($llamaRuntime.ports)
         local_server_aliases = @($llamaRuntime.aliases)
+        local_server_instances = @($llamaRuntime.instances)
         live_model_folders = @($llamaRuntime.live_model_folders)
         agent_tools_environment_active = $agentEnvActive
         agent_tools_available = [PSCustomObject]$toolChecks
@@ -1501,6 +1834,52 @@ function Start-ProjectLocalServer {
     }
 }
 
+function Start-ProjectLocalServersFromPlan {
+    param(
+        [psobject]$Plan,
+        [string]$PerformanceProfile = "dynamic-max"
+    )
+
+    $results = @()
+    foreach ($item in @($Plan.launch_models)) {
+        $single = Start-ProjectLocalServer `
+            -ModelPath ([string]$item.model_path) `
+            -Port ([int]$item.port) `
+            -Alias ([string]$item.alias) `
+            -PerformanceProfile $PerformanceProfile `
+            -StartupTimeoutSec 90
+
+        $results += [PSCustomObject]@{
+            folder = [string]$item.folder
+            purpose = [string]$item.purpose
+            port = [int]$item.port
+            alias = [string]$item.alias
+            model_path = [string]$item.model_path
+            ready = [bool]$single.ready
+            started = [bool]$single.started
+            reused = [bool]$single.reused
+            pid = if ($single.pid -ne $null) { [int]$single.pid } else { $null }
+            stdout_log = [string]$single.stdout_log
+            stderr_log = [string]$single.stderr_log
+            error = [string]$single.error
+        }
+    }
+
+    $readyCount = @($results | Where-Object { [bool]$_.ready -eq $true }).Count
+    $failedCount = @($results | Where-Object { [bool]$_.ready -ne $true }).Count
+    $errorMessages = @($results | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.error) } | ForEach-Object { [string]$_.error })
+
+    return [PSCustomObject]@{
+        plan = $Plan
+        started_count = $results.Count
+        ready_count = $readyCount
+        failed_count = $failedCount
+        ready = ($readyCount -gt 0)
+        error = if ($failedCount -gt 0) { ($errorMessages -join " | ") } else { "" }
+        instances = @($results)
+    }
+}
+
 function Stop-ProjectLocalServers {
     $stopped = @()
 
@@ -1540,9 +1919,11 @@ function Invoke-ProjectActivation {
         activated_at = (Get-Date).ToString("s")
         models = if ($Incoming -and $Incoming.models) { @($Incoming.models) } else { @() }
         local_server_port = if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "local_server_port")) { [int]$Incoming.local_server_port } else { $null }
+        local_server_base_port = if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "local_server_base_port")) { [int]$Incoming.local_server_base_port } else { $null }
         local_server_alias = if ($Incoming -and $Incoming.local_server_alias) { [string]$Incoming.local_server_alias } else { "" }
         performance_profile = if ($Incoming -and $Incoming.performance_profile) { [string]$Incoming.performance_profile } else { "" }
         auto_start_local_server = if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "auto_start_local_server")) { [bool]$Incoming.auto_start_local_server } else { $true }
+        selected_activity = if ($Incoming -and $Incoming.selected_activity) { [string]$Incoming.selected_activity } else { "" }
     }
 
     $saved = Save-ControlCenterSettings -Incoming $payload
@@ -1560,24 +1941,36 @@ function Invoke-ProjectActivation {
     $startResult = [PSCustomObject]@{
         started = $false
         ready = $false
-        reused = $false
-        port = [int]$saved.local_server_port
-        alias = [string]$saved.local_server_alias
-        api_base_url = ("http://127.0.0.1:{0}/v1" -f [int]$saved.local_server_port)
-        pid = $null
-        stdout_log = ""
-        stderr_log = ""
+        started_count = 0
+        ready_count = 0
+        failed_count = 0
         error = ""
+        instances = @()
+        plan = $null
     }
 
     if ([bool]$saved.auto_start_local_server) {
-        $modelPath = Resolve-ActivationModelPath -Settings $saved
-        $startResult = Start-ProjectLocalServer `
-            -ModelPath $modelPath `
-            -Port ([int]$saved.local_server_port) `
-            -Alias ([string]$saved.local_server_alias) `
-            -PerformanceProfile ([string]$saved.performance_profile) `
-            -StartupTimeoutSec 90
+        $null = Stop-ProjectLocalServers
+
+        $plan = Resolve-ActivationLaunchPlan `
+            -Settings $saved `
+            -ProfileId ([string]$saved.active_profile) `
+            -ActivityId ([string]$saved.selected_activity)
+
+        $startResult = Start-ProjectLocalServersFromPlan `
+            -Plan $plan `
+            -PerformanceProfile ([string]$saved.performance_profile)
+
+        if ($startResult.instances.Count -gt 0) {
+            $first = $startResult.instances[0]
+            $saved = Save-ControlCenterSettings -Incoming ([PSCustomObject]@{
+                local_server_port = [int]$first.port
+                local_server_base_port = [int]$plan.base_port
+                local_server_alias = [string]$first.alias
+                selected_activity = [string]$plan.activity_id
+                active_profile = [string]$plan.profile_id
+            })
+        }
     }
 
     $latest = Get-ControlCenterSettings
@@ -1587,8 +1980,75 @@ function Invoke-ProjectActivation {
         settings = $latest
         runtime = $runtime
         server = $startResult
+        selected_activity = [string]$latest.selected_activity
         mission_url = "/mission.html?profile=$($latest.active_profile)"
     }
+}
+
+function Invoke-ProjectLaunchActivity {
+    param(
+        [psobject]$Incoming
+    )
+
+    $activityId = ""
+    if ($Incoming -and $Incoming.activity_id) {
+        $activityId = [string]$Incoming.activity_id
+    } elseif ($Incoming -and $Incoming.selected_activity) {
+        $activityId = [string]$Incoming.selected_activity
+    }
+
+    $activity = Get-LaunchActivityById -ActivityId $activityId
+    $policy = Get-ModePolicyByProfile -ProfileId ([string]$activity.profile_id)
+    $allowed = @($policy.allowed_purposes | ForEach-Object { [string]$_ })
+
+    $current = Get-ControlCenterSettings
+    $modelMap = @{}
+    if ($Incoming -and $Incoming.models) {
+        foreach ($m in @($Incoming.models)) {
+            if ($m.folder) {
+                $modelMap[[string]$m.folder] = $m
+            }
+        }
+    }
+
+    $launchModels = @()
+    foreach ($m in @($current.models)) {
+        $folder = [string]$m.folder
+        $purpose = if ($m.purpose) { [string]$m.purpose } else { "general-chat" }
+        $downloaded = [bool]$m.downloaded
+        $enabled = ($downloaded -and ($allowed -contains $purpose))
+
+        if ($modelMap.ContainsKey($folder)) {
+            $incomingModel = $modelMap[$folder]
+            if ($incomingModel.purpose) {
+                $purpose = [string]$incomingModel.purpose
+                $enabled = ($downloaded -and ($allowed -contains $purpose))
+            }
+        }
+
+        $launchModels += [PSCustomObject]@{
+            folder = $folder
+            enabled = $enabled
+            purpose = $purpose
+        }
+    }
+
+    $payload = [PSCustomObject]@{
+        active_profile = [string]$activity.profile_id
+        selected_activity = [string]$activity.id
+        mission_active = $true
+        activated_at = (Get-Date).ToString("s")
+        models = @($launchModels)
+        local_server_port = if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "local_server_port")) { [int]$Incoming.local_server_port } else { $null }
+        local_server_base_port = if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "local_server_base_port")) { [int]$Incoming.local_server_base_port } else { $null }
+        local_server_alias = if ($Incoming -and $Incoming.local_server_alias) { [string]$Incoming.local_server_alias } else { "" }
+        performance_profile = if ($Incoming -and $Incoming.performance_profile) { [string]$Incoming.performance_profile } else { "" }
+        auto_start_local_server = if ($Incoming -and (Test-HasProperty -Object $Incoming -Name "auto_start_local_server")) { [bool]$Incoming.auto_start_local_server } else { $true }
+    }
+
+    $activation = Invoke-ProjectActivation -Incoming $payload
+    $activation | Add-Member -NotePropertyName "launched_activity" -NotePropertyValue $activity -Force
+    return $activation
 }
 
 function Invoke-ProjectDeactivation {
@@ -1608,6 +2068,58 @@ function Invoke-ProjectDeactivation {
 
     return [PSCustomObject]@{
         ok = $true
+        settings = $latest
+        runtime = $runtime
+        stopped = $stopped
+    }
+}
+
+function Invoke-ProjectTermination {
+    param(
+        [psobject]$Incoming
+    )
+
+    $current = Get-ControlCenterSettings
+    $purposeMap = @{}
+    if ($Incoming -and $Incoming.models) {
+        foreach ($m in @($Incoming.models)) {
+            if ($m.folder) {
+                $purposeMap[[string]$m.folder] = if ($m.purpose) { [string]$m.purpose } else { "" }
+            }
+        }
+    }
+
+    $terminateModels = @()
+    foreach ($m in @($current.models)) {
+        $folder = [string]$m.folder
+        $purpose = [string]$m.purpose
+        if ($purposeMap.ContainsKey($folder) -and -not [string]::IsNullOrWhiteSpace([string]$purposeMap[$folder])) {
+            $purpose = [string]$purposeMap[$folder]
+        }
+
+        $terminateModels += [PSCustomObject]@{
+            folder = $folder
+            enabled = $false
+            purpose = $purpose
+        }
+    }
+
+    $payload = [PSCustomObject]@{
+        mission_active = $false
+        active_profile = if ($Incoming -and $Incoming.active_profile) { [string]$Incoming.active_profile } else { [string]$current.active_profile }
+        activated_at = ""
+        auto_start_local_server = $false
+        models = @($terminateModels)
+    }
+
+    $saved = Save-ControlCenterSettings -Incoming $payload
+    $stopped = Stop-ProjectLocalServers
+    $latest = Get-ControlCenterSettings
+    $runtime = Get-ProjectEnvironmentStatus -ControlSettings $latest
+
+    return [PSCustomObject]@{
+        ok = $true
+        terminated = $true
         settings = $latest
         runtime = $runtime
         stopped = $stopped
@@ -1854,6 +2366,20 @@ try {
                 continue
             }
 
+            if ($path -ieq "api/project/launch-activity") {
+                if ($request.HttpMethod -ine "POST") {
+                    Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $false; error = "Method Not Allowed" }) -StatusCode 405
+                    Complete-ApiMetric -Endpoint "api/project/launch-activity" -Stopwatch $requestSw -StatusCode 405
+                    continue
+                }
+
+                $incoming = Read-RequestJson -Request $request
+                $launch = Invoke-ProjectLaunchActivity -Incoming $incoming
+                Write-ResponseJson -Response $response -Object $launch
+                Complete-ApiMetric -Endpoint "api/project/launch-activity" -Stopwatch $requestSw -StatusCode 200
+                continue
+            }
+
             if ($path -ieq "api/project/deactivate") {
                 if ($request.HttpMethod -ine "POST") {
                     Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $false; error = "Method Not Allowed" }) -StatusCode 405
@@ -1865,6 +2391,20 @@ try {
                 $deactivation = Invoke-ProjectDeactivation -Incoming $incoming
                 Write-ResponseJson -Response $response -Object $deactivation
                 Complete-ApiMetric -Endpoint "api/project/deactivate" -Stopwatch $requestSw -StatusCode 200
+                continue
+            }
+
+            if ($path -ieq "api/project/terminate") {
+                if ($request.HttpMethod -ine "POST") {
+                    Write-ResponseJson -Response $response -Object ([PSCustomObject]@{ ok = $false; error = "Method Not Allowed" }) -StatusCode 405
+                    Complete-ApiMetric -Endpoint "api/project/terminate" -Stopwatch $requestSw -StatusCode 405
+                    continue
+                }
+
+                $incoming = Read-RequestJson -Request $request
+                $termination = Invoke-ProjectTermination -Incoming $incoming
+                Write-ResponseJson -Response $response -Object $termination
+                Complete-ApiMetric -Endpoint "api/project/terminate" -Stopwatch $requestSw -StatusCode 200
                 continue
             }
 

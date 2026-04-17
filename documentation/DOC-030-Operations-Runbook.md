@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-030`
-- Version: `1.20.0`
+- Version: `1.22.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -305,7 +305,15 @@ Control-center pages:
 4. `http://127.0.0.1:8090/api/status`
 5. `http://127.0.0.1:8090/api/health`
 6. `http://127.0.0.1:8090/api/project/activate` (POST)
-7. `http://127.0.0.1:8090/api/project/deactivate` (POST)
+7. `http://127.0.0.1:8090/api/project/launch-activity` (POST)
+8. `http://127.0.0.1:8090/api/project/deactivate` (POST)
+9. `http://127.0.0.1:8090/api/project/terminate` (POST)
+
+Project Modes now include mode-specific launch policies:
+
+1. `interaction`: up to 2 live models for coding/review interaction
+2. `research`: up to 2 live models for research/vision/memory workflow
+3. `trading`: up to 3 live models for trading/forecast/review workflow
 
 ## 9. Worktree Workflow for Parallel Agents
 
@@ -693,3 +701,5 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-live-tradin
 | 1.18.0  | 2026-04-14 | Team   | Added quality-gate automation operations, dashboard regression capture/compare flow, terminal-policy troubleshooting, and live-trading readiness evaluation runbook steps |
 | 1.19.0  | 2026-04-14 | Team   | Added local-server benchmark run pattern with execution-mode and single-model-alias options for readiness evidence generation |
 | 1.20.0  | 2026-04-14 | Team   | Updated settings page to Welcome Home project status center with full activate/deactivate runtime controls and new project activation API endpoints |
+| 1.21.0  | 2026-04-14 | Team   | Added project terminate runtime API endpoint and dashboard Home terminate action control |
+| 1.22.0  | 2026-04-14 | Team   | Added multi-model per-mode launch policies and project launch-activity API/workflow from Home dashboard |

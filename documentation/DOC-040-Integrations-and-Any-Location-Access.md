@@ -3,7 +3,7 @@
 ## 1. Identification
 
 - Document ID: `DOC-040`
-- Version: `1.17.0`
+- Version: `1.19.0`
 - Effective Date: `2026-04-14`
 - Status: `Approved for Use`
 
@@ -188,7 +188,15 @@ Dashboard endpoints:
 4. `http://127.0.0.1:8090/api/status`
 5. `http://127.0.0.1:8090/api/health`
 6. `http://127.0.0.1:8090/api/project/activate` (POST)
-7. `http://127.0.0.1:8090/api/project/deactivate` (POST)
+7. `http://127.0.0.1:8090/api/project/launch-activity` (POST)
+8. `http://127.0.0.1:8090/api/project/deactivate` (POST)
+9. `http://127.0.0.1:8090/api/project/terminate` (POST)
+
+Launch Activity integration pattern:
+
+1. Set activity in Home page (`interaction-session`, `research-sprint`, `trading-runtime`).
+2. Trigger launch via `POST /api/project/launch-activity`.
+3. Runtime starts multiple local `llama-server` instances by mode policy (different model purpose sets and max-live-model count per profile).
 
 Terminal security policy source:
 
@@ -506,3 +514,5 @@ Governance files:
 | 1.15.0  | 2026-04-14 | Team   | Added terminal-policy security integration, quality-gate automation commands, dashboard regression workflow, and live-trading readiness integration |
 | 1.16.0  | 2026-04-14 | Team   | Added local-server benchmark integration pattern with execution-mode and single-model-alias routing for readiness evidence |
 | 1.17.0  | 2026-04-14 | Team   | Updated control-center integration for Welcome Home status view and full project activate/deactivate runtime API flow |
+| 1.18.0  | 2026-04-14 | Team   | Added project terminate runtime API integration and Home terminate control behavior |
+| 1.19.0  | 2026-04-14 | Team   | Added launch-activity integration endpoint and mode-specific multi-model launch behavior |

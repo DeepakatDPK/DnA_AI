@@ -4,6 +4,10 @@ const state = {
   settings: null,
   status: null,
   selectedProfile: "interaction",
+  selectedActivity: "interaction-session",
+  autoRefreshMs: 7000,
+  autoTimer: null,
+  busy: false,
 };
 
 const TOKEN_STORAGE_KEY = "dna_control_center_token";
@@ -66,12 +70,21 @@ async function fetchStatus() {
 }
 
 function renderProfiles(settings) {
+  const policies = Array.isArray(settings.mode_policies) ? settings.mode_policies : [];
+  const policyMap = new Map(policies.map((p) => [String(p.profile_id || "").toLowerCase(), p]));
+
   const cards = (settings.profiles || []).map((p) => {
     const active = p.id === state.selectedProfile ? "active" : "";
+    const policy = policyMap.get(String(p.id || "").toLowerCase());
+    const purposeLine = policy?.allowed_purposes?.length
+      ? `purposes: ${policy.allowed_purposes.join(", ")}`
+      : "purposes: default";
+    const maxLine = `live models: ${policy?.max_live_models || 1}`;
     return `
       <button class="profile-card ${active}" data-profile="${escapeHtml(p.id)}">
         <h3>${escapeHtml(p.name)}</h3>
         <p>${escapeHtml(p.description)}</p>
+        <p class="hint">${escapeHtml(maxLine)} | ${escapeHtml(purposeLine)}</p>
       </button>
     `;
   });
@@ -85,6 +98,29 @@ function renderProfiles(settings) {
       renderProfiles(settings);
     });
   });
+}
+
+function renderLaunchActivities(settings) {
+  const activities = Array.isArray(settings.launch_activities) ? settings.launch_activities : [];
+  const selected = state.selectedActivity || settings.selected_activity || "";
+
+  const options = activities
+    .map((a) => {
+      const sel = String(a.id || "") === String(selected) ? "selected" : "";
+      return `<option value="${escapeHtml(a.id)}" ${sel}>${escapeHtml(a.name)} (${escapeHtml(a.profile_id)})</option>`;
+    })
+    .join("");
+
+  const select = el("launchActivitySelect");
+  if (!select) {
+    return;
+  }
+
+  select.innerHTML = options;
+  if (!select.value && activities.length) {
+    select.value = String(activities[0].id || "");
+  }
+  state.selectedActivity = select.value || state.selectedActivity;
 }
 
 function renderHome(statusPayload, settings) {
@@ -109,6 +145,7 @@ function renderHome(statusPayload, settings) {
     { title: "Server Ports", valueHtml: escapeHtml(ports) },
     { title: "Server Aliases", valueHtml: escapeHtml(aliases) },
     { title: "Profile", valueHtml: escapeHtml(settings?.active_profile || state.selectedProfile || "interaction") },
+    { title: "Activity", valueHtml: escapeHtml(settings?.selected_activity || env.selected_activity || state.selectedActivity || "--") },
     { title: "Uptime", valueHtml: `${fmtN(env.dashboard_uptime_sec, 0)} sec` },
   ];
 
@@ -154,7 +191,54 @@ function renderModels(settings) {
   el("modelSummary").textContent = `${liveCount} live / ${enabledCount} enabled / ${(settings.models || []).length} total`;
 }
 
+function applyLiveStatusToModelTable(statusPayload) {
+  const rows = [...document.querySelectorAll("#modelTable tr")];
+  if (!rows.length) {
+    return;
+  }
+
+  const modelItems = Array.isArray(statusPayload?.models?.items) ? statusPayload.models.items : [];
+  const modelMap = new Map(modelItems.map((m) => [String(m.folder || "").toLowerCase(), m]));
+
+  let liveCount = 0;
+  let enabledCount = 0;
+
+  rows.forEach((row) => {
+    const folder = String(row.dataset.folder || "");
+    const key = folder.toLowerCase();
+    const item = modelMap.get(key);
+
+    const status = item?.status || "Offline";
+    const downloaded = (Number(item?.gguf_files || 0) > 0) || String(item?.availability_status || "").toLowerCase() === "downloaded";
+    const storage = downloaded ? "Present" : "Missing";
+
+    const statusCell = row.children[3];
+    const storageCell = row.children[4];
+    if (statusCell) {
+      statusCell.innerHTML = badge(status);
+    }
+    if (storageCell) {
+      storageCell.innerHTML = badge(storage);
+    }
+
+    row.dataset.downloaded = downloaded ? "true" : "false";
+    if (String(status).toLowerCase() === "live") {
+      liveCount += 1;
+    }
+
+    const enabled = row.querySelector(".model-enabled")?.checked === true;
+    if (enabled) {
+      enabledCount += 1;
+    }
+  });
+
+  el("modelSummary").textContent = `${liveCount} live / ${enabledCount} enabled / ${rows.length} total`;
+}
+
 function buildPayload() {
+  const activitySelect = el("launchActivitySelect");
+  const selectedActivity = activitySelect?.value || state.selectedActivity || state.settings?.selected_activity || "interaction-session";
+
   const modelRows = [...document.querySelectorAll("#modelTable tr")].map((row) => {
     return {
       folder: row.dataset.folder,
@@ -165,8 +249,10 @@ function buildPayload() {
 
   return {
     active_profile: state.selectedProfile,
+    selected_activity: selectedActivity,
     models: modelRows,
     local_server_port: state.settings?.local_server_port || 8091,
+    local_server_base_port: state.settings?.local_server_base_port || state.settings?.local_server_port || 8091,
     local_server_alias: state.settings?.local_server_alias || "local-llm",
     performance_profile: state.settings?.performance_profile || "dynamic-max",
     auto_start_local_server: state.settings?.auto_start_local_server !== false,
@@ -187,7 +273,9 @@ async function saveSettings() {
 
   state.settings = out.settings;
   state.selectedProfile = out.settings.active_profile;
+  state.selectedActivity = out.settings.selected_activity || state.selectedActivity;
   renderProfiles(state.settings);
+  renderLaunchActivities(state.settings);
   renderModels(state.settings);
   return out.settings;
 }
@@ -197,9 +285,18 @@ async function refreshHome() {
   state.settings = settings;
   state.status = status;
   state.selectedProfile = settings.active_profile || "interaction";
+  state.selectedActivity = settings.selected_activity || state.selectedActivity || "interaction-session";
   renderProfiles(settings);
+  renderLaunchActivities(settings);
   renderModels(settings);
   renderHome(status, settings);
+}
+
+async function refreshLiveStatusOnly() {
+  const status = await fetchStatus();
+  state.status = status;
+  renderHome(status, state.settings || status.control || {});
+  applyLiveStatusToModelTable(status);
 }
 
 async function callProjectAction(endpoint) {
@@ -219,6 +316,7 @@ async function callProjectAction(endpoint) {
   state.settings = out.settings || state.settings;
   if (state.settings) {
     state.selectedProfile = state.settings.active_profile || state.selectedProfile;
+    state.selectedActivity = state.settings.selected_activity || state.selectedActivity;
   }
 
   await refreshHome();
@@ -289,13 +387,26 @@ function wireTerminal() {
 }
 
 function wireActions() {
+  el("launchActivitySelect")?.addEventListener("change", (event) => {
+    state.selectedActivity = event.target.value;
+    const activities = Array.isArray(state.settings?.launch_activities) ? state.settings.launch_activities : [];
+    const picked = activities.find((a) => String(a.id || "") === String(state.selectedActivity));
+    if (picked?.profile_id) {
+      state.selectedProfile = String(picked.profile_id);
+      renderProfiles(state.settings || { profiles: [] });
+    }
+  });
+
   el("homeRefreshBtn").addEventListener("click", async () => {
     setProjectActionStatus("Refreshing...");
+    state.busy = true;
     try {
       await refreshHome();
       setProjectActionStatus("Status refreshed.");
     } catch (err) {
       setProjectActionStatus(`Refresh failed: ${err.message}`);
+    } finally {
+      state.busy = false;
     }
   });
 
@@ -318,22 +429,58 @@ function wireActions() {
 
   el("saveBtn").addEventListener("click", async () => {
     setSaveStatus("Saving...");
+    state.busy = true;
     try {
       await saveSettings();
       await refreshHome();
       setSaveStatus("Saved.");
     } catch (err) {
       setSaveStatus(`Save failed: ${err.message}`);
+    } finally {
+      state.busy = false;
+    }
+  });
+
+  el("launchActivityBtn").addEventListener("click", async () => {
+    setProjectActionStatus("Launching selected activity...");
+    state.busy = true;
+    try {
+      await saveSettings();
+      const payload = buildPayload();
+      payload.activity_id = state.selectedActivity;
+      const res = await fetch("/api/project/launch-activity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const out = await res.json();
+      if (!out.ok) throw new Error(out.error || "launch activity failed");
+
+      await refreshHome();
+      const launchedName = out?.launched_activity?.name || state.selectedActivity || "activity";
+      if (out?.server?.ready_count > 0) {
+        setProjectActionStatus(`${launchedName} launched with ${out.server.ready_count} live model(s).`);
+      } else if (out?.server?.error) {
+        setProjectActionStatus(`${launchedName} launched with warnings: ${out.server.error}`);
+      } else {
+        setProjectActionStatus(`${launchedName} launch request completed.`);
+      }
+    } catch (err) {
+      setProjectActionStatus(`Launch failed: ${err.message}`);
+    } finally {
+      state.busy = false;
     }
   });
 
   el("activateProjectBtn").addEventListener("click", async () => {
     setProjectActionStatus("Activating full project...");
+    state.busy = true;
     try {
       await saveSettings();
       const out = await callProjectAction("/api/project/activate");
-      if (out?.server?.ready) {
-        setProjectActionStatus("Project activated. Local server is live.");
+      if (out?.server?.ready_count > 0) {
+        setProjectActionStatus(`Project activated with ${out.server.ready_count} live model(s).`);
       } else if (out?.server?.error) {
         setProjectActionStatus(`Project active, server note: ${out.server.error}`);
       } else {
@@ -341,16 +488,41 @@ function wireActions() {
       }
     } catch (err) {
       setProjectActionStatus(`Activation failed: ${err.message}`);
+    } finally {
+      state.busy = false;
     }
   });
 
   el("deactivateProjectBtn").addEventListener("click", async () => {
     setProjectActionStatus("Deactivating full project...");
+    state.busy = true;
     try {
       await callProjectAction("/api/project/deactivate");
       setProjectActionStatus("Project deactivated. Local server stopped.");
     } catch (err) {
       setProjectActionStatus(`Deactivation failed: ${err.message}`);
+    } finally {
+      state.busy = false;
+    }
+  });
+
+  el("terminateProjectBtn").addEventListener("click", async () => {
+    const confirmTerminate = window.confirm(
+      "Terminate project runtime now? This will deactivate mission, stop local servers, and disable all model toggles."
+    );
+    if (!confirmTerminate) {
+      return;
+    }
+
+    setProjectActionStatus("Terminating project runtime...");
+    state.busy = true;
+    try {
+      await callProjectAction("/api/project/terminate");
+      setProjectActionStatus("Project runtime terminated. All model toggles set to disabled.");
+    } catch (err) {
+      setProjectActionStatus(`Termination failed: ${err.message}`);
+    } finally {
+      state.busy = false;
     }
   });
 
@@ -359,11 +531,31 @@ function wireActions() {
   });
 }
 
+function startAutoRefresh() {
+  if (state.autoTimer) {
+    clearInterval(state.autoTimer);
+    state.autoTimer = null;
+  }
+
+  state.autoTimer = setInterval(async () => {
+    if (state.busy) {
+      return;
+    }
+    try {
+      await refreshLiveStatusOnly();
+    } catch (err) {
+      el("homeHeartbeat").textContent = `live sync issue: ${err.message}`;
+    }
+  }, state.autoRefreshMs);
+}
+
 async function init() {
   try {
     await refreshHome();
     wireActions();
     wireTerminal();
+    startAutoRefresh();
+    setProjectActionStatus("Live sync enabled (7s). You can still use manual refresh anytime.");
   } catch (err) {
     setProjectActionStatus(`Load failed: ${err.message}`);
     setSaveStatus(`Load failed: ${err.message}`);

@@ -269,7 +269,11 @@ Control-center pages:
 - `http://127.0.0.1:8090/mission.html` (live mission and interconnection view)
 - `http://127.0.0.1:8090/terminal.html` (interactive command terminal)
 - `http://127.0.0.1:8090/api/project/activate` (POST activate full project runtime)
+- `http://127.0.0.1:8090/api/project/launch-activity` (POST launch selected activity profile/runtime)
 - `http://127.0.0.1:8090/api/project/deactivate` (POST deactivate full project runtime)
+- `http://127.0.0.1:8090/api/project/terminate` (POST terminate runtime + disable model toggles)
+
+Project Modes now run with profile-specific launch policies (different purposes and max live model count per mode). Use `Launch Activity` in the Home page Project Modes panel to start the selected activity profile directly.
 
 One-click launcher (recommended):
 
