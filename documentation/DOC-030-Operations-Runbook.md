@@ -614,6 +614,8 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-forecast-signal.
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-news-policy.ps1" `
   -Enabled $true `
+  -XEnabled $true `
+  -XQuery "(gold OR xauusd OR fomc OR cpi) lang:en -is:retweet" `
   -MinConfidence 0.55 `
   -HighImpactBlackoutMinutes 45
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\add-news-event.ps1" `
@@ -629,6 +631,28 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-cycle.ps
   -Mode sim `
   -DisableForecast `
   -DisableNews
+```
+
+### 13.9 Enable MT5 bridge and read live snapshot
+
+```powershell
+pip install -r "D:\DnA AI\trading\mt5\requirements.txt"
+$env:DNA_MT5_BRIDGE_ENABLED = "1"
+$env:DNA_MT5_AUTH = "<mt5_auth>"
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-live-trading-snapshot.ps1" `
+  -Mode demo `
+  -AsJson
+```
+
+### 13.10 Watch live PnL and open positions
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\watch-live-pnl.ps1" `
+  -Mode demo `
+  -IntervalSec 3
 ```
 
 ## 14. Benchmark and Promotion Governance (Phase 8)
@@ -744,3 +768,5 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-live-tradin
 | 1.22.0  | 2026-04-14 | Team   | Added multi-model per-mode launch policies and project launch-activity API/workflow from Home dashboard |
 | 1.23.0  | 2026-04-17 | Team   | Added Python control-plane runbook path (`scripts\dna_ai.py`) and launcher guidance for Python-first operations |
 | 1.24.0  | 2026-04-17 | Team   | Added multi-server llama.cpp runtime operations (`multi-server start/status/stop`) for concurrent model serving |
+| 1.25.0  | 2026-04-21 | Team   | Added X-enabled news sentiment flow, MT5 Python bridge setup, and live PnL/positions monitoring commands |
+

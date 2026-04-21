@@ -35,10 +35,28 @@ if (-not $policy) {
         max_items = 20
         min_confidence = 0.55
         high_impact_blackout_minutes = 30
+        x_enabled = $false
+        x_query = '(gold OR xauusd OR "federal reserve" OR fomc) lang:en -is:retweet'
+        x_max_items = 20
+        x_bearer_token_env = "DNA_X_BEARER_TOKEN"
         bullish_terms = @("gold up", "safe haven demand", "fed cut", "geopolitical risk")
         bearish_terms = @("gold down", "hawkish fed", "yield surge", "dollar strength")
         high_impact_terms = @("cpi", "fomc", "nfp", "powell", "rate decision")
     }
+}
+
+# Backward compatibility for older policy files.
+if (-not ($policy.PSObject.Properties.Name -contains "x_enabled")) {
+    $policy | Add-Member -NotePropertyName x_enabled -NotePropertyValue $false
+}
+if (-not ($policy.PSObject.Properties.Name -contains "x_query")) {
+    $policy | Add-Member -NotePropertyName x_query -NotePropertyValue '(gold OR xauusd OR "federal reserve" OR fomc) lang:en -is:retweet'
+}
+if (-not ($policy.PSObject.Properties.Name -contains "x_max_items")) {
+    $policy | Add-Member -NotePropertyName x_max_items -NotePropertyValue 20
+}
+if (-not ($policy.PSObject.Properties.Name -contains "x_bearer_token_env")) {
+    $policy | Add-Member -NotePropertyName x_bearer_token_env -NotePropertyValue "DNA_X_BEARER_TOKEN"
 }
 
 $events = @()
@@ -49,6 +67,24 @@ if (Test-Path -LiteralPath $EventsFile -PathType Leaf) {
 $rssItems = @()
 if ($policy.rss_feed_url) {
     $rssItems = @(Get-RssNewsItems -FeedUrl ([string]$policy.rss_feed_url) -MaxItems ([int]$policy.max_items))
+}
+
+$xItems = @()
+$xTokenPresent = $false
+$xEnabled = ($policy.x_enabled -eq $true)
+if ($xEnabled) {
+    $xTokenEnv = [string]$policy.x_bearer_token_env
+    if ([string]::IsNullOrWhiteSpace($xTokenEnv)) {
+        $xTokenEnv = "DNA_X_BEARER_TOKEN"
+    }
+
+    $tokenVar = Get-Item -Path ("Env:" + $xTokenEnv) -ErrorAction SilentlyContinue
+    $xToken = if ($tokenVar) { [string]$tokenVar.Value } else { "" }
+    $xTokenPresent = -not [string]::IsNullOrWhiteSpace($xToken)
+
+    if ($xTokenPresent -and -not [string]::IsNullOrWhiteSpace([string]$policy.x_query)) {
+        $xItems = @(Get-XNewsItems -BearerToken $xToken -Query ([string]$policy.x_query) -MaxItems ([int]$policy.x_max_items))
+    }
 }
 
 $allItems = @()
@@ -68,8 +104,24 @@ foreach ($r in $rssItems) {
         link = [string]$r.link
     }
 }
+foreach ($x in $xItems) {
+    $allItems += [PSCustomObject]@{
+        title = [string]$x.title
+        published_at = [string]$x.published_at
+        source = if ($x.source) { [string]$x.source } else { "x" }
+        link = if ($x.link) { [string]$x.link } else { "" }
+    }
+}
 
-$recentItems = @($allItems | Select-Object -First ([int]$policy.max_items))
+$recentItems = @(
+    $allItems |
+    Sort-Object -Property @{
+        Expression = {
+            try { [datetime]$_.published_at } catch { [datetime]::MinValue }
+        }
+    } -Descending |
+    Select-Object -First ([int]$policy.max_items)
+)
 $totalScore = 0
 $highImpactDetected = $false
 $directionVotes = @{
@@ -139,8 +191,19 @@ $result = [PSCustomObject]@{
     source_summary = [PSCustomObject]@{
         local_events = $events.Count
         rss_items = $rssItems.Count
+        x_posts = $xItems.Count
+        x_enabled = $xEnabled
+        x_token_present = $xTokenPresent
     }
-    notes = if ($policy.enabled) { "News signal computed from local events + optional RSS." } else { "News policy disabled." }
+    notes = if ($policy.enabled) {
+        if ($xEnabled -and -not $xTokenPresent) {
+            "News signal computed from local events + optional RSS. X fetch skipped (missing token env $($policy.x_bearer_token_env))."
+        } else {
+            "News signal computed from local events + optional RSS + optional X."
+        }
+    } else {
+        "News policy disabled."
+    }
 }
 
 if ($AsJson) {

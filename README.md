@@ -518,12 +518,20 @@ Enable and test news signal adapter:
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\set-news-policy.ps1" `
   -Enabled $true `
+  -XEnabled $true `
+  -XQuery "(gold OR xauusd OR fomc OR cpi) lang:en -is:retweet" `
   -MinConfidence 0.55 `
   -HighImpactBlackoutMinutes 45
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\add-news-event.ps1" `
   -Title "CPI surprise increases gold volatility" `
   -Source "manual"
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-news-signal.ps1" -AsJson
+```
+
+Set X API bearer token (session scope) before running X-enabled news fetch:
+
+```powershell
+$env:DNA_X_BEARER_TOKEN = "<x_api_bearer_token>"
 ```
 
 Run trading cycle without forecast/news (deterministic validation mode):
@@ -533,6 +541,22 @@ powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\run-trading-cycle.ps
   -Mode sim `
   -DisableForecast `
   -DisableNews
+```
+
+Enable MT5 Python bridge and monitor live PnL/positions:
+
+```powershell
+pip install -r "D:\DnA AI\trading\mt5\requirements.txt"
+$env:DNA_MT5_BRIDGE_ENABLED = "1"
+$env:DNA_MT5_AUTH = "<mt5_auth>"
+
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\get-live-trading-snapshot.ps1" `
+  -Mode demo `
+  -AsJson
+
+powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\watch-live-pnl.ps1" `
+  -Mode demo `
+  -IntervalSec 3
 ```
 
 Enable forecasting provider (TiRex with baseline fallback):
@@ -597,3 +621,4 @@ Live-trading readiness evaluation (Gate D checklist):
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\DnA AI\scripts\evaluate-live-trading-readiness.ps1" -AsJson
 ```
+

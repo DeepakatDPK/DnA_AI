@@ -3,8 +3,8 @@
 ## 1. Identification
 
 - Document ID: `DOC-060`
-- Version: `1.1.0`
-- Effective Date: `2026-04-14`
+- Version: `1.2.0`
+- Effective Date: `2026-04-21`
 - Status: `Approved for Use`
 
 ## 2. Purpose
@@ -138,6 +138,7 @@ Additional repositories detected after the baseline 30-repo evaluation:
 3. `MiroFish-main`
 4. `TradingAgents-main`
 5. `the-book-of-secret-knowledge-master`
+6. `epdjsmit__pico-claw` (fork of `sipeed/picoclaw`)
 
 ### 9.1 Supplemental Decisions
 
@@ -148,12 +149,14 @@ Additional repositories detected after the baseline 30-repo evaluation:
 | `TradingAgents-main` | High fit for XAUUSD expansion: news analyst, risk debate teams, memory objects, and graph orchestration | Promote to active reference for trading/news-scaler evolution (selective module adoption) |
 | `MiroFish-main` | Interesting swarm simulation concepts for scenario forecasting; overlaps existing `25_666ghj__MiroFish` snapshot | Reference only; keep one canonical copy to reduce maintenance noise |
 | `the-book-of-secret-knowledge-master` | Broad curated knowledge list; low direct implementation value for current architecture | Learning/reference only |
+| `epdjsmit__pico-claw` | Strong edge-agent efficiency patterns (Go single-binary runtime, very low memory footprint, fast boot). Useful for extracting lightweight agent runtime and deployment ideas | Reference + targeted pilot for edge/runtime optimization patterns; do not adopt as primary coding-agent runtime yet |
 
 ### 9.2 Duplicate and Canonicalization Notes
 
 1. `MiroFish-main` and `25_666ghj__MiroFish` appear functionally duplicate in current local snapshot.
 2. `TradingAgents-main` appears to be a newer/richer snapshot than `29_TauricResearch__TradingAgents` and should be treated as canonical for future reference work.
 3. Keep one canonical folder per upstream project in future refresh cycles.
+4. `epdjsmit__pico-claw` is a fork of `sipeed/picoclaw`; track upstream `sipeed/picoclaw` as canonical source and use fork only for branch-specific changes.
 
 ## 10. Revision History
 
@@ -161,3 +164,4 @@ Additional repositories detected after the baseline 30-repo evaluation:
 |---------|------------|--------|----------------|
 | 1.0.0   | 2026-04-14 | Team   | Initial full evaluation of 30 reference repositories with adoption plan |
 | 1.1.0   | 2026-04-14 | Team   | Added supplemental evaluation for newly added repositories and canonical duplicate guidance |
+| 1.2.0   | 2026-04-21 | Team   | Added supplemental evaluation for `epdjsmit/pico-claw` with recommendation to pilot edge-efficiency patterns while tracking upstream canonical source |

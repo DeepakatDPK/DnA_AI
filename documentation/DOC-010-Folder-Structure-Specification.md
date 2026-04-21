@@ -109,6 +109,8 @@ D:\DnA AI
 |   |-- run-trading-validation-suite.ps1
 |   |-- update-trading-gate.ps1
 |   |-- get-trading-status.ps1
+|   |-- get-live-trading-snapshot.ps1
+|   |-- watch-live-pnl.ps1
 |   |-- install-forecast-models.ps1
 |   |-- run-forecast-signal.ps1
 |   |-- set-forecast-provider.ps1
@@ -208,7 +210,9 @@ D:\DnA AI
 |   |   |-- forecast-policy.json
 |   |   `-- news-policy.json
 |   |-- mt5\
-|   |   `-- adapter.psm1
+|   |   |-- adapter.psm1
+|   |   |-- mt5_bridge.py
+|   |   `-- requirements.txt
 |   |-- engine\
 |   |   `-- trading-core.psm1
 |   |-- news\
@@ -272,7 +276,7 @@ D:\DnA AI
 18. `trading\` contains MT5 adapter abstractions, signal/risk logic, and gate controls.
 19. Runtime trading market data and audit artifacts are not source-controlled (`trading\data\*.csv`, `trading\audit\*`).
 20. `trading\config\forecast-policy.json` governs forecast provider selection and signal-merge behavior.
-21. `trading\config\news-policy.json` governs news-signal scoring and blackout/veto behavior.
+21. `trading\config\news-policy.json` governs news-signal scoring, X/RSS feed ingestion settings, and blackout/veto behavior.
 22. `governance\candidate-promotion-policy.json` governs benchmark-based candidate promotion decisions.
 23. Root README must always link current document set.
 24. `agents\orchestrator\multi-model-neural-mesh-policy.json` defines role-model mapping, bridge adaptation controls, and bounded self-repair/evolution settings.
@@ -318,3 +322,4 @@ A project state is considered conformant when:
 | 1.16.0  | 2026-04-14 | Team   | Expanded control-center structure to multi-page settings/mission/terminal UI and added launcher script |
 | 1.17.0  | 2026-04-14 | Team   | Added quality/scope/dashboard-revision documentation set and dashboard screenshot asset paths |
 | 1.18.0  | 2026-04-14 | Team   | Added quality-gate workflow/scripts, terminal security policy file, live-trading readiness policy/script, and DOC-130 checklist |
+| 1.19.0  | 2026-04-21 | Team   | Added MT5 Python bridge files and live trading snapshot/watch scripts; expanded news policy structure for X ingestion |

@@ -1,5 +1,12 @@
-﻿param(
-    [int]$LastTrades = 5
+param(
+    [int]$LastTrades = 5,
+    [switch]$IncludeLive,
+    [ValidateSet("demo", "live")]
+    [string]$LiveMode = "demo",
+    [string]$Mt5TerminalPath = "",
+    [string]$Mt5Login = "",
+    [string]$Mt5Server = "",
+    [string]$Mt5PasswordEnvVar = "DNA_MT5_AUTH"
 )
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -15,7 +22,7 @@ if (Test-Path -LiteralPath $gatePath -PathType Leaf) {
     $gateObj = Get-Content -LiteralPath $gatePath -Raw | ConvertFrom-Json
     Write-Host "Gate Status:"
     @($gateObj.gates) |
-        Select-Object id,name,status,updated_at |
+        Select-Object id, name, status, updated_at |
         Format-Table -AutoSize
 }
 
@@ -58,3 +65,21 @@ if (Test-Path -LiteralPath $auditPath -PathType Leaf) {
         $rows | Format-Table -AutoSize
     }
 }
+
+if ($IncludeLive) {
+    $liveScript = Join-Path $projectRoot "scripts\get-live-trading-snapshot.ps1"
+    Write-Host ""
+    Write-Host "Live Snapshot:"
+    if (-not (Test-Path -LiteralPath $liveScript -PathType Leaf)) {
+        Write-Host "Missing snapshot script." -ForegroundColor Yellow
+    } else {
+        & $liveScript `
+            -Mode $LiveMode `
+            -Symbol "XAUUSD" `
+            -Mt5TerminalPath $Mt5TerminalPath `
+            -Mt5Login $Mt5Login `
+            -Mt5Server $Mt5Server `
+            -Mt5PasswordEnvVar $Mt5PasswordEnvVar
+    }
+}
+

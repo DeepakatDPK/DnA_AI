@@ -1,9 +1,13 @@
-﻿{
+{
     "enabled":  true,
     "rss_feed_url":  "https://feeds.reuters.com/reuters/businessNews",
     "max_items":  20,
     "min_confidence":  0.55,
     "high_impact_blackout_minutes":  45,
+    "x_enabled":  false,
+    "x_query":  "(gold OR xauusd OR \"federal reserve\" OR fomc) lang:en -is:retweet",
+    "x_max_items":  20,
+    "x_bearer_token_env":  "DNA_X_BEARER_TOKEN",
     "bullish_terms":  [
                           "safe haven demand",
                           "geopolitical tension",

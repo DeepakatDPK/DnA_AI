@@ -1,4 +1,4 @@
-﻿param(
+param(
     [ValidateSet("sim", "demo", "live")]
     [string]$Mode = "sim",
     [string]$DataFile = "",
@@ -8,7 +8,11 @@
     [switch]$DisableForecast,
     [switch]$DisableNews,
     [ValidateSet("baseline", "tirex", "moirai")]
-    [string]$ForecastProvider = ""
+    [string]$ForecastProvider = "",
+    [string]$Mt5TerminalPath = "",
+    [string]$Mt5Login = "",
+    [string]$Mt5Server = "",
+    [string]$Mt5PasswordEnvVar = "DNA_MT5_AUTH"
 )
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -190,7 +194,8 @@ if (Test-Path -LiteralPath $meshPolicyPath -PathType Leaf) {
 
 $data = Get-PriceSeriesFromCsv -CsvPath $DataFile -MaxRows 200
 $strategySignal = Convert-ToSignal -Signal (Get-XauUsdSignal -Closes @($data.closes)) -Source "strategy"
-$tick = Get-Mt5MarketTick -Symbol ([string]$policy.symbol) -DataFile $DataFile
+$session = Connect-Mt5Adapter -Mode $Mode -TerminalPath $Mt5TerminalPath -Login $Mt5Login -Server $Mt5Server -PasswordEnvVar $Mt5PasswordEnvVar
+$tick = Get-Mt5MarketTick -Symbol ([string]$policy.symbol) -DataFile $DataFile -Session $session
 
 $forecastSignal = $null
 $forecastContext = $null
@@ -313,6 +318,11 @@ $auditRecord = [PSCustomObject]@{
     news_context = $newsContext
     signal = $signal
     tick = $tick
+    adapter = [PSCustomObject]@{
+        connection_state = if ($session -and $session.connection_state) { [string]$session.connection_state } else { "" }
+        bridge_available = if ($session -and $session.bridge_available) { [bool]$session.bridge_available } else { $false }
+        mode = if ($session -and $session.mode) { [string]$session.mode } else { $Mode }
+    }
     risk = $null
     order = $null
     outcome = ""
@@ -345,7 +355,6 @@ $takeProfit = if ($signal.action -eq "buy") { $entryPrice + [double]$policy.tp_d
 $effectiveRiskPct = [double]$policy.max_risk_per_trade_pct * [double]$personaRiskMultiplier
 $volume = Get-PositionSizeFromRisk -Equity ([double]$state.equity) -RiskPct $effectiveRiskPct -StopDistanceUsd ([double]$policy.sl_distance_usd)
 
-$session = Connect-Mt5Adapter -Mode $Mode
 $order = Submit-Mt5Order -Session $session -Symbol ([string]$policy.symbol) -Side ([string]$signal.action) -Volume $volume -EntryPrice $entryPrice -StopLoss $stopLoss -TakeProfit $takeProfit -AllowLive:$AllowLive
 
 $auditRecord.order = $order
@@ -390,3 +399,4 @@ Write-Host ("Order ID: {0}" -f $order.order_id)
 Write-Host ("Mode: {0}" -f $Mode)
 Write-Host ("Signal Source: {0}" -f $signal.source)
 Write-Host ("Persona: {0} (risk x{1})" -f $activePersona, $personaRiskMultiplier)
+
